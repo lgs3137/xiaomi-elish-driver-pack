@@ -32,7 +32,7 @@ DEBOUNCE_S = 0.3
 STARTUP_IGNORE_S = 10.0  # 开机瞬间 USB 重枚举会打脉冲，忽略这段时间
 RESCAN_S = 5.0
 RESUME_SUPPRESS_S = 8.0   # 唤醒后 USB 重枚举会打脉冲，忽略这段时间免误翻平板模式
-KB_NAME_HINTS = ("Xiaomi Pad Keyboard",)  # 本机键盘无触摸板；Mouse/Pad 是幻影接口，不参与校准
+KB_NAME_HINTS = ("Xiaomi Pad Keyboard", "keyd virtual keyboard")  # keyd 会 grab 物理键盘，必须同时监听它的虚拟键盘，否则按键事件收不到
 
 
 def log(msg):
