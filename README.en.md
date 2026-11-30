@@ -12,7 +12,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 - **Camera (OV8856 / OV13B10 / Hi556)** — full-resolution photo/record, GPU debayer, Venus H.264/HEVC
   encode, two V4L2 virtual cameras, PipeWire/portal, rear autofocus.
 
-- **Version**: 2026.11.21
+- **Version**: 2026.11.30
 - **Device**: Xiaomi Mi Pad 5 Pro (elish, CSOT panel, Wi-Fi)
 - **System**: Armbian 26.8.14 (Ubuntu 24.04 noble) + kernel `6.18.44-current-sm8250`
 - **License**: original parts of this package are **MIT** (see `LICENSE`); upstream components keep their own licenses.

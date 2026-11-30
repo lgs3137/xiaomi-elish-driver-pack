@@ -2,7 +2,7 @@
 
 本子包让 Xiaomi Mi Pad 5 Pro（elish）上的 Airoha **AG3335** GNSS 在 Armbian Linux
 下工作，并把 NMEA 交给 `gpsd`。**2026-11-12 打通；2026-11-13 完成室外真实定位验证**
-（文档基线 2026-11-21；历史记录见 `../docs/HISTORY.md`）。
+（文档基线 2026-11-21；2026-11-30 复核组件未变；历史记录见 `../docs/HISTORY.md`）。
 
 - 硬件：AG3335（Airoha；Android 侧 `android.hardware.gnss@2.1-service-airoha`），
   QUP5 UART `0x994000` → `/dev/ttyHS1`

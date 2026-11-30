@@ -3,7 +3,7 @@
 在 Armbian Linux（kernel `6.18.44-current-sm8250`）上启用侧边电容指纹：
 **录入、验证、GDM 锁屏/登录解锁、sudo 指纹认证、TA 拒服务自动恢复**（均已实测）。
 
-> 文档基线：2026-11-21。自检复核 **OK=19 / WARN=1 / FAIL=0**（`install/verify-fingerprint.sh`；
+> 文档基线：2026-11-27（含 mismatch CANCEL / finger-needed / GDM claim 修复）；2026-11-30 复核代码未变。自检复核 **OK=19 / WARN=1 / FAIL=0**（`install/verify-fingerprint.sh`；
 > WARN 为旧 `--pam` sudo 指纹栈未启用，当前 sudo 认证走 bioauth）；
 > 功能实测与 ABI 校验基准见 `../VERSIONS.md`。历史项目记录见 `../docs/HISTORY.md`。
 

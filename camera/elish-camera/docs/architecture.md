@@ -1,7 +1,7 @@
 # elish-camera 架构与实现事实
 
 > 适用：Xiaomi Pad 5 Pro（SM8250 / elish）、Armbian noble、内核 `6.18.44-current-sm8250`；
-> 包版本 2026.11.21。本文只记录**当前实现事实与设计依据**；对外接口/消费方式见
+> 包版本 2026.11.30（实现与 2026-11-21 相同）。本文只记录**当前实现事实与设计依据**；对外接口/消费方式见
 > [`interface.md`](interface.md)，构建与用法见 [`../README.md`](../README.md)。
 
 ## 1. 传感器与 media graph
