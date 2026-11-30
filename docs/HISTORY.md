@@ -27,8 +27,8 @@
   跳动。注意：USB `Xiaomi Pad Keyboard` 节点即使没接键盘也存在，不能拿它当插入判据。
   `elish-tablet-mode-switch` 的 15s grace 是按 **boot uptime** 算的，图形目标启动时
   早已超过 15s，防不住这次抖动；真正的修复是冷启动不发布猜测。
-- **已知限制**：SSC 加速度计 `mount_matrix` 仍全 0，iio-sensor-proxy 回退 identity；
-  平板模式下自动旋转方向可能不对，与本次“翻一下”无关，待 SLPI/registry 侧修。
+- **已知限制**：SSC 固件 `mount_matrix` 全 0（启动会看到 iio-sensor-proxy 的 fallback 日志），实际自动旋转方向由
+  `sensors/systemd/udev/81-libssc-xiaomi-elish.rules` 的 `ACCEL_MOUNT_MATRIX` 提供；换机型/方向不对时改该矩阵。
 
 ## 2026-11-27 — sudo 指纹“不可用”根因修复 + bioauth 交互优化
 

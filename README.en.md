@@ -346,7 +346,7 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
   static `/dev/binder*` nodes (Waydroid mounts binderfs itself);
 - Charging: 5 V baseline + PD 9 V fast charge + bq2597x dual pumps (~18–20 W at low SoC); A-port QC2.0/3.0 (`0018`) measured ~20 W (VBUS 8.56 V, ~18.7 W at the battery, `usb_type` still DCP); optional `pps-charger/` 11 V keep-alive reaches ~20.5 W (exits at 88 %/premature Full for trickle to 100 %); 66 W still needs the vendor proprietary protocol (`docs/TODO.md` §1);
 - keyd (Right Alt/CapsLock remap) requires `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`; otherwise keyd 2.6.0 exits with `pthread_setschedparam` EPERM under cgroup v2 (included in `config-used`; see HISTORY 2026-11-30);
-- Accelerometer `mount_matrix` is still all-zero (SLPI/registry side); iio-sensor-proxy falls back to identity, so tablet-mode auto-rotate direction may be wrong;
+- The accelerometer firmware mount matrix is all-zero (iio-sensor-proxy logs a fallback); the effective matrix comes from `sensors/systemd/udev/81-libssc-xiaomi-elish.rules` (`ACCEL_MOUNT_MATRIX`). Adjust that matrix if the model/direction differs;
 - Firefox on native Wayland **loses touch input after long sleep** — an upstream Firefox bug
   (mozilla 2032822 / 2026258), unrelated to this driver package.
 
