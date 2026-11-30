@@ -1,19 +1,19 @@
 # 版本与校验值（合并包 BOM）
 
 > 本包不含编译产物/固件；下列 sha256/md5 用于安装后交叉核对。
-> **本版基线：2026-11-22**（release 内核构建 #22 + 0009 睡眠修复 + 0010–0016 PD 快充/分段充电/bq2597x 并联泵/满电状态 + 0017 唤醒电源键抑制；联合 DTB 含 Hi556 与 PPS APDO；用户态默认组件新增 `pogo/` pogo 键盘唤醒自动复位）。
+> **本版基线：2026-11-30**（内核构建 #5 + 0009 睡眠修复 + 0010–0018 充电/快充（含 0018 A 口 QC）+ `RT_GROUP_SCHED_DEFAULT_DISABLED=y`；联合 DTB 含 Hi556 与 PPS APDO；用户态默认组件 `pogo/` 等）。
 > 历史版本记录见 `docs/HISTORY.md`。
 
 ## 内核
 
 | 项 | 值 |
 |---|---|
-| 运行内核 | `6.18.44-current-sm8250`（release 构建 `#22 SMP Sun Nov 22 01:52:12 CST 2026`，无诊断选项） |
+| 运行内核 | `6.18.44-current-sm8250`（构建 `#5 SMP Mon Nov 30 09:45:02 CST 2026`，无诊断选项） |
 | 基线源码 | Linux v6.18.44（tar.xz sha256 `0f72d938f06828e82c90405174fe572287db7bfe089e2fc46572a99a7f240d43`）+ Armbian sm8250 补丁（获取方式见 `kernel/ARMBIAN-BASELINE.md`） |
-| 配置 | `kernel/config-used-6.18.44`，sha256 `5d102e999c3a6c63bc17f659361963b8`（TEE/QSEECOM/MDT/BTF/FASTRPC；LOCALVERSION=-current-sm8250） |
-| 安装后 fastrpc.ko sha256 | `d8e3d3828dcfa94d514c45eca72c159205c1dc94dc98d72d2894aeff5080a94a`（含 0009） |
-| 安装后 goodix_fp_spi.ko sha256 | `4951f1c00f13fe7e345dbe5a81c31dc5622ac482a2f5a630d3bac1ddc7d5471b` |
-| 安装后 airoha_gps.ko sha256 | `341536a71580df93057de22a7fd0d8ba336aa73ef0fee241584ee7b28a9b92ac` |
+| 配置 | `kernel/config-used-6.18.44`，sha256 `1b5327e2a7fbffaf79c4067e47483349eb4dd79613914f6f1bdf9cb254ca7d04`（TEE/QSEECOM/MDT/BTF/FASTRPC；`CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`；LOCALVERSION=-current-sm8250） |
+| 安装后 fastrpc.ko sha256 | `bb22c12bf508a8bdd627afff94074f767882c4612b781a5064f6a76c7d8eccb7`（含 0009） |
+| 安装后 goodix_fp_spi.ko sha256 | `c45574da4eb037500eab61885cde4c8da72ddb3c678140542661120ee7c392dc` |
+| 安装后 airoha_gps.ko sha256 | `a66a5324e0d0a40db7656efdcfee6396f27da2c7d85d9dc22cce4b7816fd083e` |
 | 传感器补丁 | `kernel/patches/0001-fastrpc-sdsp-vmid-and-sensors-pd.patch`（2 hunk） |
 | LPASS pinctrl 补丁 | `kernel/patches/0002-pinctrl-lpass-lpi-defer-on-clock-timeout.patch`（1 hunk，独立问题） |
 | 睡眠修复补丁 | `kernel/patches/0009-fastrpc-listener-unfreezable.patch`（fastrpc listener `PF_NOFREEZE`；s2idle 唤醒不再崩 sensor PD） |
@@ -25,11 +25,12 @@
 | 泵 SoC 门控（0015） | `kernel/patches/0015-bq2597x-soc-gated-charging.patch`（≥96% 关闭泵、<96% 恢复、每 30s 复查） |
 | 电池状态（0016） | `kernel/patches/0016-bq27xxx-discharging-status.patch`（放电优先于 FC 满电标志；修复 100% 拔线仍显示 Full/充电） |
 | 唤醒电源键（0017） | `kernel/patches/0017-pwrkey-post-resume-grace.patch`（resume 后 6s 内丢弃电源键事件，防连按反复 suspend） |
+| A 口 QC（0018） | `kernel/patches/0018-smb5-hvdcp-apsd-retry.patch`（打开 HVDCP/HVDCP autonomous/no-auth QC3；APSD 重试 6×200ms；倍思 BS-QC3CN001 实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP） |
 | 内核集成 | `kernel/include/`（3 头文件）+ `kernel/INTEGRATION.md`；权威系列补丁 `kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件） |
 | boot hook 参考 | `kernel/boot/zz-update-abl-kernel`（系统 hook 副本）；统一用 `kernel/update-boot-image.sh` |
 | QCOM_MDT_LOADER Kconfig | `kernel/patches/0003-qcom-mdt-loader-user-selectable.patch` |
 | boot 镜像更新 | `kernel/update-boot-image.sh`（预检+备份+回读校验） |
-| 联合 DTB（随包） | `kernel/dtb/sm8250-xiaomi-elish-csot.dtb`，sha256 `d7840b30c36290e6735d6bf96605929304e16c199a510b373782589b64234354`（模型级，无本机私有信息；含相机/OV8856/OV13B10/Hi556、GNSS QUP5 UART + bcm4775 + PMIC GPS clock、指纹节点、**PPS APDO 3.3–11V/5A**） |
+| 联合 DTB（随包） | `kernel/dtb/sm8250-xiaomi-elish-csot.dtb`，sha256 `6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`（模型级，无本机私有信息；含相机/OV8856/OV13B10/Hi556、GNSS QUP5 UART + bcm4775 + PMIC GPS clock、指纹节点、**PPS APDO 3.3–11V/5A**） |
 | 内核 Image / boot 镜像 | `/boot/vmlinuz-6.18.44-current-sm8250` sha256 `07fedab0c36f422210b781f0f8aeb5ef795ee75985e817bb9e4c4693876ea2f0`；`/boot/armbian-kernel-csot.img` sha256 `5e042b6927d470ca890f6a9df4c35f2a14b73746a6f05a52a6d4ff82c8278bd8` |
 | initramfs hook | `kernel/initramfs/hooks/xiaomi-elish-firmware`（修复版，跳过 slpi 符号链接/禁用文件） |
 | DTB 关键项 | `qcom,vmids=<3 15 5 6>`；`/fingerprint` `firmware-name="gfenu"`、`compatible="goodix,gf3626"` |
@@ -106,6 +107,18 @@
 | 验证 | `sudo ./pps-charger/verify.sh`；`journalctl -u elish-pps-charger` |
 | 回滚 | `sudo ./pps-charger/uninstall.sh`（并退回 9V 固定档） |
 
+## venus（可选组件，默认不装）
+
+| 项 | 值 |
+|---|---|
+| 组件 | Qualcomm Venus VA-API 硬件编解码（H.264/HEVC/VP9 解码，H.264/HEVC/VP8 编码） |
+| 上游 | [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2（MIT；源码不随包） |
+| 文件 | `venus/`（install/uninstall/verify + README；安装时下载 release `.deb` 或 `--from-source` 构建） |
+| 安装 | 默认不装；turnkey `--with-venus`，或 `sudo ./venus/install.sh` |
+| 依赖 | 内核 `CONFIG_VIDEO_QCOM_VENUS=m`（本包已含）、`/lib/firmware/qcom/venus-5.2`、`/dev/video-dec*`/`enc*` |
+| 验证 | `vainfo` 显示 `Qualcomm Venus V4L2 stateful`；`./venus/verify.sh` |
+| 说明 | 仅逐行 4:2:0；无 VPP；不支持 AV1/MPEG-2；VP9 有已知兼容性问题；FFmpeg 用 VA-API，不用 `v4l2m2m` |
+
 ## 传感器用户态
 
 | 组件 | 版本/来源 | 安装后 sha256（参考） |
@@ -137,14 +150,14 @@ md5 `51c3b3bef20a76d386a516dfbcc72b68`（7,633,828 B）。
 | TA gfenu | 从**你自己设备** Android 固件提取（9 文件，约 4.8 MB） | 见 `fingerprint/extract/README.md`（脚本自动校验） |
 | 驱动源码 | `kernel/qseecom/`、`kernel/mdt_loader.c`、`kernel/qcom_scm.c`、`kernel/goodix_fp_spi/` | 编译验证 |
 
-## 本版验证摘要（2026-11-21）
+## 验证摘要（2026-11-30 复核；历史实测 2026-11-21）
 
 - release #18 干净启动：`Startup finished 21.9 s`（kernel 3.1 + userspace 18.8）；传感器栈、指纹 19 OK/1 WARN、
   GNSS、相机 23 OK 自检通过（个别启动会命中已知的传感器偶发问题，见 `docs/HARDWARE-STATUS.md`）。
 - s2idle：0009 已合入；打补丁内核自 11-19 起共 20 次（含 10h47m / 5h50m 长睡）0 次 PDM/崩溃。
 - 快充（0010+0012–0015）：PD 9V/PPS 充电器下，低电量（55–66%）电池侧 **~18–20W**（SMB5 单路 ~15W + bq2597x 双泵并联）；可选 `pps-charger/` 用 11V keep-alive 到 **~20.5W（+8%）**（50–56% 电量，41.5°C 回退）；
   高电量按分段曲线降档（90% 时约 1.5A→0.75A），**不再在 83% 提前报 Full**，可继续充到高电量；
-  充电中电池温度 ≤40°C。11V/27W 档（bq2597x 泵）仍未接。
+  充电中电池温度 ≤40°C。A 口 QC（0018）：倍思 BS-QC3CN001 实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W），`usb_type` 仍 DCP。PPS 11V 已由 `pps-charger/` 接；27W/66W 原厂协议未接。
 - pogo 键盘（2026-11-22）：`pogo/` 默认组件；唤醒后 +3s 脉冲 TLMM 141 复位键盘，实测手动 2 次恢复
   （Device 002→003、003→004）+ 3 轮 `systemctl suspend`/RTC 自动唤醒 hook 全部按 +3s 触发、无死机；
   每次唤醒键盘重枚举 ~1–1.5s。

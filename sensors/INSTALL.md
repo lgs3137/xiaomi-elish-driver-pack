@@ -3,6 +3,8 @@
 目标设备：Xiaomi Mi Pad 5 Pro（SM8250，DT `xiaomi elish`），Armbian noble，kernel `6.18.44-current-sm8250`。
 本包只做传感器栈；不含固件/厂商数据/编译产物（按本文件提取与编译）。
 
+> 文档基线：2026-11-30（内核 #5 复核；安装步骤未变；实测数据来自 2026-11-21 release #13）。
+
 > 先读 `README.md` 的"红线"与 `NOTES.md` 的已知问题。所有命令除注明外都需要 root（或 sudo）。
 
 ---

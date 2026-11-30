@@ -31,6 +31,7 @@ pogo/          默认组件：pogo 键盘唤醒自动复位（sleep hook + 脉�
 torch/         可选：GNOME 46 手电筒 Quick Settings 扩展 + torch CLI（默认不装；--with-torch 或单独 install.sh）
 tablet-mode/   可选：平板模式开关（开/关/自动）+ GNOME 46 控制中心扩展；uinput helper + 键盘拔插检测 + systemd 服务
 pps-charger/   可选：受控 11V PPS 快充服务（8s keep-alive、温度分档；装后默认启用；--with-pps-charger）+ 控制中心「充电功率」扩展
+venus/         可选：Qualcomm Venus VA-API 硬件编解码（复用 scx110a/qcom-va-driver-venus；默认不装；--with-venus）
 utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平板模式）
 ```
 
@@ -48,10 +49,10 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `qseecom/` | 指纹 QSEECOM TEE 驱动 |
 | `mdt_loader.c` / `qcom_scm.c` | 指纹内核文件 |
 | `goodix_fp_spi/` | 指纹传感器驱动源码（无编译产物） |
-| `config-used-6.18.44` / `kernel.release` | 内核配置/版本（含 `CONFIG_ANDROID_BINDERFS=y`，Waydroid 前置；见 `kernel/README.md`「Waydroid」） |
+| `config-used-6.18.44` / `kernel.release` | 内核配置/版本（含 `CONFIG_ANDROID_BINDERFS=y`、`CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`；后者恢复 cgroup v2 下 root/keyd 的 SCHED_RR；见 `kernel/README.md`） |
 | `ARMBIAN-BASELINE.md` | Armbian sm8250 基线获取说明（不随包补丁集） |
 | `patches/0001-fastrpc-…patch`、`fastrpc.c.modified` | 传感器 fastrpc 补丁/完整文件 |
-| `patches/fingerprint/` | 指纹内核补丁：**qseecom-tee-series.patch（14 文件权威系列）** + fp-spi ×4 + scm-qseecom 分片 |
+| `patches/fingerprint/` | 指纹内核补丁记录：qseecom-tee-series.patch（14 文件）+ fp-spi ×4 + scm-qseecom 分片；构建用 `kernel/qseecom/` 等副本（可能更新） |
 | `patches/0002-pinctrl-lpass-lpi-defer-on-clock-timeout.patch`、`PINCTRL-LPASS.md` | LPASS pinctrl defer（pogo 键盘/USB，独立问题） |
 | `patches/0003-qcom-mdt-loader-user-selectable.patch` | QCOM_MDT_LOADER 用户可选（TEE_QSEECOM 依赖） |
 | `patches/0004-smb5-typec-legacy-reset-resume.patch`、`CHARGER-RESUME.md` | SMB5 suspend/resume 后 Type-C legacy/100mA 卡死修复 + 验证记录 |
@@ -61,6 +62,7 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `patches/0011-charger-taper-stepdown.patch` | 高电量/异常时对半降充电电流 |
 | `patches/0012-charger-soc-step-charging.patch` | 按电量分段的充电曲线（6A/4A/2.5A/1.5A/1A/0.5A） |
 | `patches/0013-charger-ignore-fullon-flag.patch` | 忽略 FULL_ON 正常标志，只对真 inhibit/terminate 降档 |
+| `patches/0014–0018-*.patch` | bq2597x probe/SoC 门控、bq27xxx 放电状态、电源键唤醒抑制、A 口 QC（HVDCP；倍思 BS-QC3CN001 实测 ~20W） |
 | `include/` | 指纹驱动必需的 3 个内核头文件 |
 | `INTEGRATION.md` | 头文件 + drivers/tee Kconfig/Makefile 集成步骤 |
 | `initramfs/` | 修复版 initramfs hook + 安装脚本（防止 SLPI 固件进 initramfs） |

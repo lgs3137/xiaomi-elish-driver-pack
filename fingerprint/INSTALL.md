@@ -7,7 +7,7 @@
 > （`../install.sh` / `../install/build-userspace.sh`）；下面是手动等价步骤。
 > 危险点先读 `NOTES.md`：内核 ABI 三件套、CMA、TA 拒服务、libfprint 被 apt 覆盖（建议 hold）、PAM。
 >
-> 文档基线：2026-11-21（安装后自检基准：`OK=19 WARN=1 FAIL=0`；WARN 为旧 `--pam` sudo 指纹栈未启用）。
+> 文档基线：2026-11-27（含 mismatch CANCEL / finger-needed / GDM claim 修复）；2026-11-30 复核代码未变。安装后自检基准：`OK=19 WARN=1 FAIL=0`（WARN 为旧 `--pam` sudo 指纹栈未启用）。
 
 ## 0. 前置与备份
 
@@ -145,16 +145,31 @@ Ubuntu 24.04 自带 `/etc/pam.d/gdm-fingerprint`；确认设置：
 gsettings get org.gnome.login-screen enable-fingerprint-authentication   # true
 ```
 
-并把 `pam_fprintd` 行改为：
+GDM 的 `pam_fprintd` 行建议：
 
 ```pam
-auth	required	pam_fprintd.so max-tries=1 timeout=10
+auth	required	pam_fprintd.so max-tries=3 timeout=20
 ```
 
-默认的 `max-tries=3 timeout=30` 在一次 mismatch 后仍让 PAM worker 占着
-fprintd；GDM 随后再起一个 fingerprint worker 就会收到
-`Device was already claimed`，表现就是“解锁失败一次后指纹就不能用了”。
-`max-tries=1 timeout=10` 让第一次失败/超时后尽快 `Release`。
+保留 3 次重试（GDM 期望同一个 worker 内重试），把每次无按压等待从默认
+30 s 缩短到 20 s。不要设成 `max-tries=1`：一次 mismatch 就会返回
+`PAM_MAXTRIES`，GDM 会立刻报“达到最大尝试次数”并隐藏指纹。Claim 冲突应
+由 `pam_fprintd` 自身重试处理；自动重启 fprintd 会引发 worker 雪崩，反而
+更像“指纹坏了”。
+
+同时要确认 **`common-auth` 里没有 `pam_fprintd`**。`libpam-fprintd` 的
+`pam-auth-update` profile 会把它加进 `common-auth`，参数是
+`max-tries=1 timeout=10`；这样 `gdm-password`（以及 login/su 等所有
+`common-auth` 服务）也会去 Claim 同一个传感器，和 `gdm-fingerprint`
+互相抢，日志里就是 `Device was already claimed`：
+
+```bash
+grep -n pam_fprintd /etc/pam.d/common-auth   # 期望无输出
+sudo pam-auth-update --disable fprintd       # 禁用该 profile 并重建 common-auth
+```
+
+指纹只走 `gdm-fingerprint`（GDM）和 `pam_bioauth`（sudo/polkit）；
+`common-auth` 保持纯密码回退。
 
 `Super+L` 锁屏 → 密码框旁出现指纹图标 → 按压解锁。
 

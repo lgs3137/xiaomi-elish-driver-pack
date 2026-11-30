@@ -32,7 +32,7 @@ DEBOUNCE_S = 0.3
 STARTUP_IGNORE_S = 10.0  # 开机瞬间 USB 重枚举会打脉冲，忽略这段时间
 RESCAN_S = 5.0
 RESUME_SUPPRESS_S = 8.0   # 唤醒后 USB 重枚举会打脉冲，忽略这段时间免误翻平板模式
-KB_NAME_HINTS = ("Xiaomi Pad Keyboard",)  # 本机键盘无触摸板；Mouse/Pad 是幻影接口，不参与校准
+KB_NAME_HINTS = ("Xiaomi Pad Keyboard", "keyd virtual keyboard")  # keyd 会 grab 物理键盘，必须同时监听它的虚拟键盘，否则按键事件收不到
 
 
 def log(msg):
@@ -86,7 +86,7 @@ def cold_boot_state():
 
 
 def initial_state():
-    """冷启动按 COLD_BOOT_STATE（默认 attached）；运行中重启沿用持久化状态。"""
+    """Cold boot: internal guess only (not published); runtime restarts keep persisted state."""
     if boot_uptime() < 180:
         return cold_boot_state()
     return load_state()
@@ -154,7 +154,10 @@ def keyboard_nodes():
 
 def main():
     if "--status" in sys.argv:
-        print("1" if load_state() else "0")
+        try:
+            print(open(RUN).read().strip() or "?")
+        except OSError:
+            print("?")
         return 0
     if "--set" in sys.argv:
         v = sys.argv[sys.argv.index("--set") + 1] != "0"
@@ -163,7 +166,12 @@ def main():
         return 0
 
     state = initial_state()
-    write_state(state)
+    if boot_uptime() >= 180:
+        write_state(state)
+    # Cold boot: intentionally leave /run/elish-keyboard-present absent so
+    # tablet-mode-switch (auto) falls back to the hall/cover switch instead of
+    # publishing the COLD_BOOT_STATE guess.  The first GPIO83 pulse or key
+    # press publishes the real state.
     unexport()
     chip = find_chip()
     if not chip:
@@ -228,8 +236,8 @@ def main():
                 os.close(fd)
             except OSError:
                 pass
-    log(f"watching {chip} line {LINE}, initial keyboard_present={int(state)} "
-        f"({'cold boot' if boot_uptime() < 180 else 'persist'})")
+    mode = "cold boot: unpublished, switch uses hall" if boot_uptime() < 180 else "persist"
+    log(f"watching {chip} line {LINE}, initial keyboard_present={int(state)} ({mode})")
 
     while True:
         for key, _ in sel.select(timeout=1.0):

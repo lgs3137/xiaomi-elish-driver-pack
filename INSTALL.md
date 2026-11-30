@@ -20,6 +20,8 @@
 > （`pogo/`，每次唤醒 +3s 脉冲键盘 reset GPIO；`--no-pogo` 可跳过），均在系统集成阶段自动安装；
 > **GNOME 手电筒**（`torch/`）是**可选**组件，默认不装：一键安装加 `--with-torch`，
 > 或单独 `sudo ./torch/install.sh`（装好后注销/重新登录，控制中心出现「手电筒」开关）。
+> **Venus VA-API 硬件编解码**（`venus/`）也是可选组件，默认不装：`--with-venus` 或
+> `sudo ./venus/install.sh`（复用 GitHub 上的 qcom-va-driver-venus，源码不随包；`vainfo` 验证）。
 
 ## 0. 安全前置与备份
 
@@ -99,8 +101,9 @@ grep -q 'CONFIG_TEE_QSEECOM' drivers/tee/Makefile || printf 'obj-$(CONFIG_TEE_QS
 cp -a <包>/kernel/qseecom drivers/tee/qseecom
 cp -a <包>/kernel/mdt_loader.c drivers/soc/qcom/mdt_loader.c
 cp -a <包>/kernel/qcom_scm.c drivers/firmware/qcom/qcom_scm.c
-# 内核补丁：0001 fastrpc（传感器）、0002 LPASS pinctrl、0004 SMB5 充电、
-#           0005–0008 相机、0009 睡眠修复（清单与说明见 kernel/README.md、PATCHES.md）
+# 内核补丁：0001 fastrpc（传感器）、0002 LPASS pinctrl、0003 MDT loader、0004 SMB5 充电、
+#           0005–0008 相机、0009 睡眠、0010–0018 充电/快充（含 0018 A 口 QC；清单见 kernel/README.md、PATCHES.md）。
+#           推荐直接用 kernel/build-and-install.sh：它会一并处理 fingerprint/*、config-used 的 RT 配置与 auto_boot。
 for p in 0001-fastrpc-sdsp-vmid-and-sensors-pd 0002-pinctrl-lpass-lpi-defer-on-clock-timeout \
          0004-smb5-typec-legacy-reset-resume 0005-ov8856-bggr-vflip 0006-ov13b10-of-supplies-reset \
          0007-cn3927v 0008-hi556-of 0009-fastrpc-listener-unfreezable; do
@@ -312,6 +315,23 @@ sudo ./pps-charger/uninstall.sh    # 卸载并回退 9V
 实测：50–56% 电量电池侧 ~20.5W（固定 9V 约 18.9W）；短测 11V/4A 可到 23.5W+。
 详见 `pps-charger/README.md`。
 
+## 6h. Venus VA-API 硬件编解码（可选，默认不装）
+
+复用 [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus)
+v1.1.2 的 VA-API 驱动（源码不随包：安装时从该 repo release 下载 arm64 `.deb`，
+或 `--from-source` 构建）。前置：内核 `CONFIG_VIDEO_QCOM_VENUS=m`（本包已含）、
+`/lib/firmware/qcom/venus-5.2`、`/dev/video-dec*`/`enc*`。
+
+```bash
+sudo ./venus/install.sh                  # 下载 release .deb 并安装
+sudo ./venus/install.sh --from-source    # 或 git clone + meson/ninja
+sudo ./venus/verify.sh                   # vainfo 应显示 Qualcomm Venus
+sudo ./venus/uninstall.sh
+```
+
+一键安装器加 `--with-venus`。用 VA-API（`-hwaccel vaapi` / `h264_vaapi`）或 GStreamer
+`v4l2h264dec`/`v4l2h265dec`；**不要**用 FFmpeg 的 `v4l2m2m`（本机不兼容）。详见 `venus/README.md`。
+
 ## 7. 合并自检
 
 ```bash
@@ -319,7 +339,7 @@ sudo ./pps-charger/uninstall.sh    # 卸载并回退 9V
 ```
 
 包含：联合 DTB、传感器 `sensors/install/verify.sh`、GNSS `gnss/install/verify.sh`、指纹 `fingerprint/install/verify-fingerprint.sh`、
-相机 `camera/elish-camera/verify.sh`、闪光灯修复 `flash-led/verify.sh`、pogo 键盘唤醒复位 `pogo/verify.sh`、可选手电筒 `torch/verify.sh`、可选平板模式开关 `tablet-mode/verify.sh`、可选 PPS 快充 `pps-charger/verify.sh`（未装则 SKIP）。
+相机 `camera/elish-camera/verify.sh`、闪光灯修复 `flash-led/verify.sh`、pogo 键盘唤醒复位 `pogo/verify.sh`、可选手电筒 `torch/verify.sh`、可选平板模式开关 `tablet-mode/verify.sh`、可选 PPS 快充 `pps-charger/verify.sh`、可选 Venus VA-API `venus/verify.sh`（未装则 SKIP）。
 
 ## 8. 日常 / 禁用 / 回滚
 
@@ -333,6 +353,7 @@ sudo ./pps-charger/uninstall.sh    # 卸载并回退 9V
 - 手电筒（可选）卸载：`sudo ./torch/uninstall.sh`（移除扩展/CLI/启用项；下次登录后图标消失）。
 - 平板模式开关（可选）卸载：`sudo ./tablet-mode/uninstall.sh`（移除 helper/服务/扩展；`auto` 行为仍由内核霍尔提供）。
 - PPS 快充服务（可选）卸载：`sudo ./pps-charger/uninstall.sh`（停服务并回退 9V 固定档）。
+- Venus VA-API（可选）卸载：`sudo ./venus/uninstall.sh`（dpkg 安装的包会 apt remove）。
 - 内核回退：`LABEL=$(sed -n "s/^abl_boot_partition_label=//p" /boot/armbianEnv.txt); sudo dd if=/root/${LABEL}-backup-*.img of=/dev/disk/by-partlabel/$LABEL`（旧备份名可能是 `boot_b-backup-*`）。
 - 升级影响：**先读 `docs/UPGRADE-IMPACT-ALL.md`**（内核/固件升级会同时破坏传感器/指纹/GNSS）。
 

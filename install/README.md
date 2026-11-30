@@ -1,6 +1,6 @@
 # 安装 / 自动化脚本说明（合并包）
 
-> 适用包版本 **2026.11.21**。完整流程与前置条件以 [`../QUICKSTART.md`](../QUICKSTART.md)
+> 适用包版本 **2026.11.30**。完整流程与前置条件以 [`../QUICKSTART.md`](../QUICKSTART.md)
 > 与 [`../INSTALL.md`](../INSTALL.md) 为准；本文件只列脚本入口、分步顺序与回滚要点。
 
 ## 一键安装
@@ -13,6 +13,7 @@ apt 依赖（`--no-deps` 跳过）→ 设备数据/固件提取 → 数据母本
 - 常用参数：`--dry-run`、`--yes`、`--skip-*`；
 - 常用开关：`--no-fingerprint`、`--no-gnss`、`--no-camera`、`--no-camera-tuning`、
   `--with-dtb`、`--with-torch`（可选 GNOME 手电筒，默认不装）、
+  `--with-venus`（可选 Venus VA-API 硬件编解码，默认不装）、
   `--no-pogo`（默认安装 pogo 键盘唤醒自动复位）、
   `--android <vendor.img|dir>`、`--pmos <apk|dir>`；
 - 默认组件还包括后摄闪光灯“开机闪一下”修复（`flash-led/`）和 pogo 键盘唤醒自动复位

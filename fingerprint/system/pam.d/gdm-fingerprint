@@ -1,11 +1,16 @@
 #%PAM-1.0
 auth    requisite       pam_nologin.so
 auth	required	pam_succeed_if.so user != root quiet_success
-# Release the fprintd claim promptly.  The stock max-tries=3/timeout=30 keeps
-# the PAM worker (and its claim) alive after one mismatch; GDM then starts a
-# second fingerprint worker and gets "Device was already claimed", which looks
-# like fingerprint died after a single failed unlock.
-auth	required	pam_fprintd.so max-tries=1 timeout=10
+# Keep the stock three attempts: max-tries=1 made a single mismatch return
+# PAM_MAXTRIES, so GDM immediately reported "maximum attempts reached" and
+# hid fingerprint.  timeout=20 only shortens each no-touch wait; retries still
+# happen inside the same PAM worker, which is what GDM expects.
+#
+# Also make sure common-auth does NOT invoke pam_fprintd.  libpam-fprintd's
+# pam-auth-update profile adds it with max-tries=1, so gdm-password (and every
+# other common-auth service) would race gdm-fingerprint for the fprintd Claim:
+#   sudo pam-auth-update --disable fprintd
+auth	required	pam_fprintd.so max-tries=3 timeout=20
 auth    optional        pam_gnome_keyring.so
 @include common-account
 # SELinux needs to be the first session rule. This ensures that any 

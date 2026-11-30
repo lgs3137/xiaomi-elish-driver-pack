@@ -4,6 +4,36 @@
 > 当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为准，未完成项见 [`TODO.md`](TODO.md)；
 > 安装/校验/协议细节见各子包文档。文中日期为事件发生时间。
 
+## 2026-11-30 — A 口 QC 20W、RT 组调度/keyd、控制台静音与启动方向修复
+
+- **A 口充电头 20W（QC）**：`0018-smb5-hvdcp-apsd-retry.patch` 在
+  `USBIN_OPTIONS_1_CFG` 打开 `HVDCP_EN | HVDCP_AUTONOMOUS_MODE_EN | HVDCP_NO_AUTH_QC3`，
+  PMIC 会主动和 QC2.0/3.0 头做 D+/D- 握手。倍思 BS-QC3CN001 实测 VBUS 8.56V、
+  电池侧 ~18.7W（输入 ~20W），`Apsd not ready` 0 次。`usb_type` 仍显示 DCP、
+  `tcpm-source-psy` 仍 5V 是正常的（QC 不经过 TCPM）。
+- **RT 组调度 / keyd**：`config-used-6.18.44` 增加
+  `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`。此前 cgroup v2 下 service cgroup 没有
+  RT 带宽，root 的 `sched_setscheduler(SCHED_RR)` 也 EPERM，keyd 2.6.0 启动即
+  `exit(255)`。关闭 RT 组调度后 keyd 与 rtkit 音频恢复；代价是失去 per-cgroup RT 配额，
+  全局仍有 `sched_rt_runtime_us=950000` 限流，必要时可用 `rt_group_sched=1` 重新启用。
+- **控制台静音**：`install/quiet-console.sh` 不再整行覆盖 `extraargs`，只追加
+  `loglevel=3 vt.global_cursor_default=0`；`--rollback` 只删这两项，保留 board/用户参数。
+- **pps-charger**：只认当前生效的 `[PD]`/`[PD_PPS]` 且源确实带 PPS APDO 时才升级/保活；
+  A 口 DCP 不再被反复写 `online=2`，`EOPNOTSUPP` 刷屏消失。
+- **开机方向**：`elish-keyboard-detect` 冷启动（uptime<180s）**不发布**
+  `COLD_BOOT_STATE` 猜测（`/run/elish-keyboard-present` 不存在），
+  `elish-tablet-mode-switch` 的 `auto` 模式回退到霍尔/盖子开关；第一次 GPIO83 脉冲或
+  键盘按键后才发布真实状态。修复“键盘接着开机却先闪平板模式、按第一下键再转回”的方向
+  跳动。注意：USB `Xiaomi Pad Keyboard` 节点即使没接键盘也存在，不能拿它当插入判据。
+  `elish-tablet-mode-switch` 的 15s grace 是按 **boot uptime** 算的，图形目标启动时
+  早已超过 15s，防不住这次抖动；真正的修复是冷启动不发布猜测。
+- **已知限制**：SSC 固件 `mount_matrix` 全 0（启动会看到 iio-sensor-proxy 的 fallback 日志），实际自动旋转方向由
+  `sensors/systemd/udev/81-libssc-xiaomi-elish.rules` 的 `ACCEL_MOUNT_MATRIX` 提供；换机型/方向不对时改该矩阵。
+- **可选 Venus VA-API 组件**：新增 `venus/`，复用
+  `scx110a/qcom-va-driver-venus` v1.1.2（源码不随包：安装时下载 release `.deb` 或
+  `--from-source` 构建）；一键器 `--with-venus`；`vainfo` 显示 H.264/HEVC/VP9 解码与
+  H.264/HEVC/VP8 编码；FFmpeg 用 VA-API，不用 `v4l2m2m`。
+
 ## 2026-11-27 — sudo 指纹“不可用”根因修复 + bioauth 交互优化
 
 - **根因**：`goodixqsee` 在 mismatch/质量错误后只把 `armed` 清掉，既不发
@@ -24,13 +54,20 @@
   loader），仍失败才显示“指纹不可用”。
 - **GDM 锁屏**：`pam_fprintd` 默认 `max-tries=3 timeout=30`，一次 mismatch 后
   worker 继续占 fprintd，GDM 新 worker 收到 `Device was already claimed`；
-  `gdm-fingerprint` 改为 `max-tries=1 timeout=10`，失败/超时后尽快 Release。
+  曾改为 `max-tries=1 timeout=10`，但一次 mismatch 就 `PAM_MAXTRIES`，
+  GDM 立即显示“达到最大次数”；现回退为 `max-tries=3 timeout=20`。
+- **common-auth 的第二个 Claim 源**：`libpam-fprintd` 的 `pam-auth-update`
+  profile 把 `pam_fprintd.so max-tries=1 timeout=10` 加进 `common-auth`，
+  于是 `gdm-password`/login/su 也会 Claim 传感器，和 `gdm-fingerprint`
+  互抢；16:16 的 `Device was already claimed` 即由此放大。已
+  `pam-auth-update --disable fprintd`，`common-auth` 只留密码回退。
 - **2026-11-30 65h 没电/休眠恢复**：设备没电后从休眠镜像恢复，仍用 11-27 的
   fprintd 进程；TA 会话失效，bring-up 报 status 1001，随后 GDM Claim 冲突。
   既有的 systemd-sleep hook 没有执行（`fp-resume.log` 无记录）。
-  `fp-ta-watchdog` 现在：用 wall-clock/`/proc/uptime` 跳变检测恢复；日志过滤
-  改为 `_COMM=fprintd`；遇到 bring-up 1001 重启 fprintd + loader；遇到 Claim
-  冲突也重启 fprintd。
+  `fp-ta-watchdog` 现在：用 wall-clock/`/proc/uptime` 跳变（阈值 60 s）检测
+  恢复；日志过滤改为 `_COMM=fprintd`；遇到 bring-up 1001 重启 fprintd +
+  loader；Claim 冲突只记录、不再自动重启 fprintd（避免 GDM worker 雪崩，
+  由 `pam_fprintd` 自身 3 次重试处理）。
 - **验证**：libfprint goodix-qsee-proto/fpi-* 测试通过；bioauth 13 个单测、
   10 个 TTY e2e、关键 GUI e2e（含命令行显示、不可用重试清红字）通过。
   上机安装脚本：`fingerprint-fix/deploy.sh`（含备份/回滚）。
@@ -99,14 +136,17 @@
   `ENODEV`（重枚举）不再崩溃。实测唤醒后屏幕方向稳定。
 - **注意**：拔着键盘唤醒**同样**有重枚举脉冲（幻影 USB 设备每次唤醒都会重枚举），因此该脉冲
   **不能**作为“唤醒后键盘是否接着”的判据。
-- **开机方向抖动**：`tablet_mode_switch` 在开机前 15 秒强制保持笔记本模式（不置
-  `SW_TABLET_MODE=1`），避免加速计/iio-sensor-proxy 初始化期间自动旋转乱转；15 秒后按实际状态发布。
+- **开机方向抖动（2026-11-30 修正）**：`tablet_mode_switch` 的 15 秒 grace 是按 boot
+  uptime 算的，图形目标启动时通常已超过 15 秒，实际防不住首次抖动；现在由
+  `elish-keyboard-detect` 冷启动不发布猜测、`auto` 模式回退霍尔开关解决
+  （见 2026-11-30 条目）。
 - **唤醒时钟差识别**：`suspend_stats` 在唤醒后半段才更新，第一个唤醒脉冲会漏网；改用
   wall/monotonic 时钟差（挂起时 monotonic 停走）在事件处理前识别唤醒并忽略脉冲，
   实测唤醒不再误翻 `SW_TABLET_MODE`。
-- **冷启动默认**：保持“未连接”(0)（`/etc/default/elish-keyboard-detect`
-  `COLD_BOOT_STATE=detached|attached`）；未连接→已连接只需按一下键盘，反向在没有键盘时很难操作，
-  所以默认选 detached。开机 10 秒内忽略 USB 重枚举脉冲，避免幻影设备误翻状态。
+- **冷启动默认**：优先按 pogo 键盘的 USB evdev 节点判断（`Xiaomi Pad Keyboard` 存在=接着，
+  开机直接保持笔记本模式，不再先闪一下平板模式/自动旋转）；节点不存在时才用
+  `/etc/default/elish-keyboard-detect` 的 `COLD_BOOT_STATE=detached|attached` 兜底。
+  开机 10 秒内忽略 USB 重枚举脉冲，避免幻影设备误翻状态。
 - **打包**：新增 `utils/waydroid/` 子包（watcher + systemd + install/uninstall/verify + README）；
   watcher 优化为空闲只读 evdev、仅状态变化时调 `waydroid shell`（实测 CPU 931ms/10s → 1ms/10s）。
 

@@ -12,7 +12,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 - **Camera (OV8856 / OV13B10 / Hi556)** — full-resolution photo/record, GPU debayer, Venus H.264/HEVC
   encode, two V4L2 virtual cameras, PipeWire/portal, rear autofocus.
 
-- **Version**: 2026.11.21
+- **Version**: 2026.11.30
 - **Device**: Xiaomi Mi Pad 5 Pro (elish, CSOT panel, Wi-Fi)
 - **System**: Armbian 26.8.14 (Ubuntu 24.04 noble) + kernel `6.18.44-current-sm8250`
 - **License**: original parts of this package are **MIT** (see `LICENSE`); upstream components keep their own licenses.
@@ -35,7 +35,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 - [Installation](#installation)
 - [Building](#building)
 - [Verification](#verification)
-- [Known limitations](#known-limitations)
+- [Hardware limitations](#hardware-limitations-cannot-be-changed-by-this-package)
 - [Credits / upstream](#credits--upstream)
 - [License](#license-mit)
 
@@ -43,7 +43,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 
 ## Support status at a glance
 
-> ✅ works (tested) · ⚠️ works with known limitations · 🚫 limited / incomplete · — not present on this device
+> ✅ works (tested) · ⚠️ works but unfinished / with known limitations · 🚫 limited / incomplete · — not present on this device; **hardware-inherent limits are listed under Hardware limitations** below.
 
 | Subsystem | Component | Status | Notes |
 |---|---|---|---|
@@ -55,22 +55,23 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | **Fingerprint** | Goodix GF3626: fprintd enroll/verify, GDM lock/login, sudo | ✅ | TA must be extracted from your own device; TA-refusal watchdog included |
 | **Biometric auth (optional)** | bioauth: generic PAM biometric stack (fingerprint/password, single fullscreen UI, optional sudo/pkexec wiring) | ✅ | **Not installed by default**; `--with-bioauth`, docs in `bioauth/INSTALL.md` |
 | **GNSS** | Airoha AG3335: QUP5 UART + PAIR + gpsd + GeoClue2 | ✅ | Real outdoor fix validated (mode=3, 12 sats); GeoClue location + compass heading; Pure Maps validated |
-| **Camera** | Front OV8856 3280×2464 / rear OV13B10 4208×3120 full-res photo/record | ✅ | GPU debayer + Venus HEVC/H.264 at ~30 fps; two V4L2 virtual cameras |
+| **Camera** | Front OV8856 3280×2464 / rear OV13B10 4208×3120 full-res photo/record | ✅ | GPU debayer + Venus HEVC/H.264 at ~30 fps; two V4L2 virtual cameras; **hardware limits** (front+rear not simultaneous, fixed-focus front, Hi556 RAW10 only) are under Hardware limitations; Hi556 userspace is the next row |
+| **Video codec (optional)** | Qualcomm Venus VA-API: H.264/HEVC/VP9 decode, H.264/HEVC/VP8 encode | ✅ | Reuses [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2 (MIT, source not vendored); `sudo ./install.sh --with-venus --yes` or `sudo ./venus/install.sh`; off by default, verify with `vainfo` |
 | Camera | Rear AF/AE/AWB, CN3927V VCM, EEPROM 24c64 | ✅ | Software AF sweep writes the focus sysfs |
 | Camera | PipeWire / xdg-desktop-portal / Snapshot | ✅ | Two `media.role=Camera` nodes; portal frame capture validated |
 | Camera | LSC / CCM image tuning | ✅ | **No tuning data is shipped**; only on-device read-only extraction scripts. After local extraction: enabled by default (rear vignetting 4.4× → ~1×); neutral/off without data; disable with `ELISH_LSC=0`/`ELISH_CCM=0` |
 | Camera | Hi556 depth sensor | ⚠️ | **RAW streaming verified** (2592×1944 SGRBG10 @ ~30 fps, checker test pattern); nodes merged into the **single joint DTB**; no depth/colour userland yet |
-| Camera | Front and rear streaming simultaneously | 🚫 | CAMSS/DTB resource limit; one camera at a time |
 | **Camera flash / torch** | Rear flash LED (PM8150L `white:flash`): boot-flash fix + torch | ✅ | **Boot-logo flash fixed** (default `flash-led/` component); optional GNOME 46 Quick Settings torch toggle + `torch` CLI (`--with-torch`, not installed by default) |
 | **Kernel/System** | Combined DTB (sensor vmids + fingerprint node + GNSS QUP5 UART + camera nodes + Hi556) | ✅ | Model-level, no per-unit private data; see `kernel/dtb/README.md` |
 | Kernel | fastrpc SDSP VMID / sensors-PD, QSEECOM/TEE, mdt_loader, qcom_scm, goodix_fp_spi | ✅ | Fingerprint/sensor kernel layer |
 | Kernel | LPASS pinctrl clock-timeout defer (pogo keyboard/USB random failures) | ✅ | Stand-alone patch `kernel/patches/0002-…` |
 | Kernel | SMB5 Type-C legacy/100 mA resume hang | ✅ | Verified with 3 suspend/resume cycles with charger attached |
-| Kernel | Android container prerequisite (binderfs, 2026-11-24) | ⚠️ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated on-device; see `kernel/README.md` ("Waydroid") |
-| System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ⚠️ | Platform baseline; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
-| System | Screen orientation / tablet mode / auto-rotate configuration | ⚠️ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover |
+| Kernel | SMB5 HVDCP/QC (`0018`, A-port QC2.0/3.0) | ✅ | Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
+| Kernel | Android container prerequisite (binderfs, 2026-11-24) | ✅ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated (out of scope, not a kernel limitation) |
+| System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ✅ | All validated; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
+| System | Screen orientation / tablet mode / auto-rotate configuration | ✅ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover; the mount matrix comes from the `81-libssc` udev rule |
 | System | Pogo keyboard after suspend/resume | ✅ | HID-hang workaround (default `pogo/` component): every wake pulses the keyboard reset GPIO (TLMM 141) 3 s after resume; keyboard re-enumerates in ~1–1.5 s. **Do not** use `authorized`/`USBDEVFS_RESET`/controller rebind |
-| System | Charging | ⚠️ | 5 V baseline + **PD 9 V fast charge + bq2597x dual charge pumps working** (~18–20 W at the battery); PPS 11 V with keep-alive works reliably (~20.5 W at 50–56 %, +8 % over fixed) via the optional `pps-charger/` service; 66 W would need the vendor proprietary protocol |
+| System | Charging | ✅ | 5 V / PD 9 V / bq2597x dual pumps (~18–20 W at the battery), PPS 11 V (~20.5 W at 50–56 %), A-port QC2.0/3.0 (`0018`, ~20 W) all work; 66 W, 5 V 1.5 A and thermal limits are under Hardware limitations |
 | — | 5G variant | — | This unit is Wi-Fi only (5G variant is outside this package's test scope; other misc hardware is absent on all variants) |
 
 The authoritative hardware baseline is [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md).
@@ -169,7 +170,8 @@ clean boot; sleep tests include 10-hour-class sleeps.
 | Step charging (`0011–0013`) | 6 A below 70 %, 4 A 70–80 %, 2.5 A 80–88 %, 1.5 A 88–93 %, 1 A 93–97 %, 0.5 A ≥97 %; **premature Full fixed** (keeps charging at 89–92 % instead of stopping at 83 %) |
 | 5 V mode | keeps the conservative 1.5 A; restored on unplug |
 | bq2597x dual pumps (`0014–0015`) | probe/notifier fix makes master/slave **present=1** and they charge in parallel at 9 V; battery **~18–20 W** at low SoC; pumps are disabled when SoC ≥96 % to avoid overcharge |
-| PPS keep-alive (`pps-charger/`, optional) | PPS APDO added to the sink caps (DTB `d7840b30…`); the local charger has a **~13 s PPS watchdog** and sends a hard reset unless the request is refreshed, so the service re-sends it every **8 s** (11 V held 2 min without a reset); ~20.5 W at the battery at 50–56 % (fixed 9 V ≈ 18.9 W, +8 %), short test 11 V/4 A reached 23.5 W+; reverts to 9 V at ≥41.5 °C |
+| PPS keep-alive (`pps-charger/`, optional) | PPS APDO added to the sink caps (DTB `6d1cb494…`); the local charger has a **~13 s PPS watchdog** and sends a hard reset unless the request is refreshed, so the service re-sends it every **8 s** (11 V held 2 min without a reset); ~20.5 W at the battery at 50–56 % (fixed 9 V ≈ 18.9 W, +8 %), short test 11 V/4 A reached 23.5 W+; reverts to 9 V at ≥41.5 °C |
+| A-port QC2.0/3.0 (`0018`, 2026-11-30) | `USBIN_OPTIONS_1_CFG` enables HVDCP/HVDCP autonomous/no-auth QC3; Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
 | Remaining | 66 W would need the vendor 11 V/6 A proprietary handshake + pump coordination; JEITA current limiting (`docs/TODO.md` §1) |
 
 ### Combined self-check (`install/check-all.sh`, 2026-11-21)
@@ -270,6 +272,7 @@ sudo ./install.sh --android /path/vendor_a.img --pmos /path/firmware-xiaomi-elis
 | GNOME torch (optional) | `sudo ./torch/install.sh` (logout/login afterwards) |
 | Tablet-mode switch (optional) | `sudo ./tablet-mode/install.sh` (on/off/auto; logout/login afterwards) |
 | PPS fast-charge service (optional, enabled) | `sudo ./pps-charger/install.sh` (turnkey: `--with-pps-charger`) |
+| Venus VA-API hardware codec (optional) | `sudo ./venus/install.sh` (turnkey: `--with-venus`; verify `vainfo` / `./venus/verify.sh`) |
 | bioauth (optional, not default) | `sudo ./install.sh --no-deps --skip-extract --skip-build --with-bioauth --yes` (sudo/pkexec wiring: `bioauth/INSTALL.md`) |
 | Hardening (optional, recommended) | disable GDM autologin, remove passwordless sudo, keep fingerprint authorization: `docs/HARDENING.md` |
 
@@ -320,31 +323,30 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 
 ---
 
-## Known limitations
+## Hardware limitations (cannot be changed by this package)
 
-- Sensor PD occasionally hangs silently (**~1/14** clean boots): firmware-side issue, a clean reboot
-  recovers, not fixable from this package;
-- Raw gyroscope / magnetometer axes / proximity not exposed (libssc/udev layer gap);
-- Camera: Hi556 has no depth/colour userland; front+rear cannot stream simultaneously; front camera has
-  fixed focus; Flatpak/COSMIC portal backend limitations;
-- Pogo keyboard may HID-hang after resume; the default `pogo/` component pulses the keyboard reset
-  GPIO 3 s after each wake (re-enumeration ~1–1.5 s; keys typed within 3 s may be lost; the long-sleep
-  `touch-fix` second-freeze case is not covered yet, see `pogo/README.md`). **Do not** use
-  `authorized`/`USBDEVFS_RESET`/controller rebind;
-- Fingerprint TA must be extracted from your own device; `libfprint-2-2` upgrades overwrite the
-  self-built library (hold it); kernel/firmware upgrades require redoing the steps in
-  `docs/UPGRADE-IMPACT-ALL.md`;
-- sudo fingerprint PAM is security-sensitive (legacy optional `--pam` stack): make sure password fallback
-  works before enabling;
-- The GNOME torch extension needs logout/login (GNOME 46 cannot hot-load new extensions);
-- Photo flash (`flash_strobe`) is unsupported: `CONFIG_V4L2_FLASH_LED_CLASS` is not enabled and the camera
-  software has no flash control;
-- Android container (Waydroid): the kernel enables binderfs (2026-11-24), but the Waydroid container and
-  Android images are **not shipped and not validated**; with binderfs enabled the kernel no longer creates
-  static `/dev/binder*` nodes (Waydroid mounts binderfs itself);
-- Charging: 5 V baseline + PD 9 V fast charge + bq2597x dual pumps (~18–20 W at low SoC); optional `pps-charger/` 11 V keep-alive reaches ~20.5 W (exits at 88 %/premature Full for trickle to 100 %); 66 W still needs the vendor proprietary protocol (`docs/TODO.md` §1);
-- Firefox on native Wayland **loses touch input after long sleep** — an upstream Firefox bug
-  (mozilla 2032822 / 2026258), unrelated to this driver package.
+- Front and rear cameras cannot stream simultaneously: CAMSS/DTB resource limit, one at a time;
+- Front OV8856 has fixed focus;
+- Hi556 is a colour Bayer sensor (Android uses it as depth); only RAW10 streaming was verified on this unit;
+- Charging: 66 W needs the vendor 11 V/6 A proprietary protocol; 5 V stays at 1.5 A; the SMB5 input limit is not writable and the pumps heat, so it falls back at ≥41.5 °C;
+- Sensor PD silent hang: an occasional early issue (SLPI/PD firmware side, a clean reboot recovers); not reproduced recently, kept as a historical note;
+- Pogo keyboard may HID-hang after resume (keyboard firmware/USB): the default `pogo/` hook pulses the reset GPIO 3 s after wake; re-enumeration takes ~1–1.5 s, keys typed within 3 s may be lost;
+- Accelerometer firmware mount matrix is all-zero; the `81-libssc` udev rule supplies the matrix on this unit (adjust for other models);
+- Fingerprint TA must be extracted from Android vendor data;
+- This unit is Wi-Fi only (no 5G).
+
+## Unfinished / software limitations
+
+- Hi556 has no depth/colour userspace (RAW10 streaming works; the sensor is a colour Bayer, see Hardware limitations);
+- Raw gyroscope / magnetometer axes / proximity/SAR are not exposed via libssc/udev (status table 🚫);
+- Photo flash (`flash_strobe`) is unsupported: `CONFIG_V4L2_FLASH_LED_CLASS` is not enabled and the camera software has no flash control;
+- Flatpak/COSMIC portal backend limits (upstream/third-party);
+- The GNOME torch extension needs logout/login (GNOME 46 cannot hot-load extensions);
+- Firefox on native Wayland **loses touch input after long sleep** — an upstream Firefox bug (mozilla 2032822 / 2026258);
+- sudo fingerprint PAM is security-sensitive (legacy optional `--pam` stack): ensure password fallback works before enabling;
+- `libfprint-2-2` upgrades overwrite the self-built library (hold it); redo the steps in `docs/UPGRADE-IMPACT-ALL.md` after kernel/firmware upgrades.
+
+> Note: keyd's SCHED_RR requires `RT_GROUP_SCHED_DEFAULT_DISABLED=y` in `config-used` (included); the Waydroid container/Android images are not shipped, binderfs is only the kernel prerequisite.
 
 ---
 

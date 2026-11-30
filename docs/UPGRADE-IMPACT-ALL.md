@@ -1,6 +1,6 @@
 # 合并升级影响评估（传感器 + 指纹 + GNSS + 相机/闪光灯）
 
-> **更新**：2026-11-21（按 release #15 状态复核；内核补丁含 0004/0009/0010）。
+> **更新**：2026-11-21（按 release #15 状态复核；内核补丁含 0004/0009/0010；2026-11-30 追加 0018 HVDCP/QC 与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。
 > 针对"多套功能共用一次内核/DTB/boot 镜像"的合并包。传感器侧详细频率分析见
 > `../sensors/docs/UPGRADE-IMPACT.md`；本文件补充指纹与合并影响。
 >
@@ -11,7 +11,7 @@
 
 | 组件（apt 管理） | 升级后影响 | 传感器 | 指纹 | 能否修补 |
 |---|---|---|---|---|
-| `linux-image-current-sm8250` | 覆盖 fastrpc.ko、QSEECOM/mdt_loader/qcom_scm、goodix 模块目录、`/usr/lib/linux-image/*/qcom/*.dtb`；postinst 用**包内 DTB**重建 boot 镜像并写 Linux 启动槽 | 🔴 失效 | 🔴 失效 | ✅ 必须手动重做统一内核 + 联合 DTB + boot 镜像（`kernel/README.md`） |
+| `linux-image-current-sm8250` | 覆盖 fastrpc.ko、QSEECOM/mdt_loader/qcom_scm、goodix 模块目录、`/usr/lib/linux-image/*/qcom/*.dtb`；postinst 用**包内 DTB**重建 boot 镜像并写 Linux 启动槽 | 🔴 失效 | 🔴 失效 | ✅ 必须手动重做统一内核 + 联合 DTB + boot 镜像（`kernel/README.md`）；**保留 `config-used` 的 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`**，否则 keyd/rtkit 的 SCHED_RR 会被拒 |
 | `linux-dtb-current-sm8250` | 覆盖 `/boot/dtb-*` 下 DTB（丢 vmids/指纹节点/**GNSS 的 QUP5 UART+bcm4775**） | 🔴 | 🔴 | ✅ 重做联合 DTB（GNSS 也会失效：无 `/dev/ttyHS1`） |
 | `linux-headers-current-sm8250` | 随内核升级；旧源码树/模块无法重编 | 🟠 | 🟠 | 需匹配版本源码 |
 | `armbian-firmware-full` | 把 SLPI 固件路径从悬空符号链接恢复为普通文件；可能恢复拆份固件 | 🟠 可能 auto_boot（启动脚本多数自愈） | 🟢 无影响 | ✅ 恢复符号链接/移走拆份固件 |

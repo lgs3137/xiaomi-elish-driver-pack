@@ -1,6 +1,6 @@
 # torch — 可选：GNOME 46 控制中心「手电筒」开关 + `torch` 命令行
 
-> 适用包版本 **2026.11.21**。
+> 适用包版本 **2026.11.30**（组件自 2026-11-21 未变）。
 
 把后摄闪光灯（`/sys/class/leds/white:flash`）当手电筒用。**可选组件，默认不装**；
 需要时显式启用：`sudo ./install.sh --with-torch ...`（turnkey）或 `sudo ./torch/install.sh`。

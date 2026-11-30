@@ -21,7 +21,7 @@ It is **presentation only, not a security boundary**: a real trusted "secure
 desktop" needs compositor/greeter cooperation — see
 [Security boundary and audit conclusions](#security-boundary-and-audit-conclusions-2026-11-13).
 
-> Documentation baseline: 2026-11-21. Behaviour below and the audit/verification
+> Documentation baseline: 2026-11-27 (includes the 2026-11-27 fingerprint/GDM fixes); behaviour below and the audit/verification
 > conclusions were measured **2026-11-13** on this device (Ubuntu 24.04 / GNOME 46
 > / Wayland) and have not changed since; chronological project history lives in
 > `../docs/HISTORY.md`.

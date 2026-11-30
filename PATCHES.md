@@ -1,7 +1,7 @@
 # 补丁与配置修改总清单（合并包）
 
 本包所有代码修改以补丁/源码文件形式提供；**不含编译产物、固件**。
-状态基线：2026-11-21（release 内核 #13）。历史演进见 `docs/HISTORY.md`。
+状态基线：2026-11-30（内核 #5，含 0018 HVDCP/QC 与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。历史演进见 `docs/HISTORY.md`。
 
 ## 一、内核（多项目共用一次构建，详见 `kernel/README.md`）
 
@@ -25,9 +25,12 @@
 | `kernel/config-used-6.18.44` | 实际编译配置（TEE/QSEECOM/MDT/BTF/FASTRPC 等） | 内核 `.config` |
 | `kernel/ARMBIAN-BASELINE.md` | 如何获取 Armbian sm8250 基线 | — |
 
-权威完整系列为 `kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件：驱动、Kconfig/Makefile、
-`qcom_scm.c`/`mdt_loader.c`、3 个头文件、Documentation/MAINTAINERS）。从零重建时优先应用此补丁；
-包内同时提供逐文件副本。
+系列记录：`kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件：驱动、Kconfig/Makefile、
+`qcom_scm.c`/`mdt_loader.c`、3 个头文件、Documentation/MAINTAINERS）。**2026-11-30 审计**：
+`build-and-install.sh` 实际复制的是包内逐文件副本（`kernel/qseecom/`、`kernel/qcom_scm.c`、
+`kernel/mdt_loader.c`、3 个头文件），这些副本比系列新（含 11-27 指纹修复），
+`core.c`/`qcom_scm.c`/`mdt_loader.c` 与系列快照存在差异。系列用于审阅/回溯；从零重建以副本 +
+`kernel/INTEGRATION.md` 为准，或据此重新生成系列。
 
 ### 3. LPASS pinctrl（`kernel/patches/0002-pinctrl-lpass-lpi-defer-on-clock-timeout.patch`）
 
@@ -120,6 +123,16 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
 - **实测**：唤醒后 6 秒内的连按不再触发 suspend；9 秒后按电源正常睡眠。参数可实时写
   `/sys/module/pm8941_pwrkey/parameters/wake_ignore_ms`（0 关闭）。
 
+### 9e. A 口 QC 快充（0018，2026-11-30）
+
+- **问题**：`USBIN_OPTIONS_1_CFG` 只开了 `BC1P2_SRC_DETECT`，HVDCP 关闭；A 口 QC3.0 头
+  （倍思 BS-QC3CN001）只被当成 5V DCP，VBUS 不升压，`usb_type=DCP` / 1.95A 慢充。
+- **修复**：`0018-smb5-hvdcp-apsd-retry.patch` 打开 `HVDCP_EN`、`HVDCP_AUTONOMOUS_MODE_EN`、
+  `HVDCP_NO_AUTH_QC3`；APSD 重试 6×200ms、rerun 延时 2s、`Apsd not ready` 降为 debug；
+  APSD 成功后再补一次 `fcc_work`，避免 QC 晚到 9V 时 FCC 仍停在 1.5A。
+- **实测**：VBUS 8.56V、FCC 6A、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP
+  （QC 不经过 TCPM，`tcpm-source-psy` 仍 5V 是正常的）。
+
 ### 10. 内核集成与 initramfs hook（不是驱动补丁，但缺了会编译失败/破坏不变量）
 
 - `kernel/include/` 3 个头文件 + `kernel/INTEGRATION.md`：qcom_scm.h / mdt_loader.h / tee.h，
@@ -139,7 +152,7 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
   2026-11-20 合并）；
 - USB-C：sink PDO 增加 PPS APDO（3.3–11V/5A，`0xc0dc2164`），保留 5V/3A 固定与 5–9V/3A 可变 PDO；
 - 已验证联合 DTB 随包：`kernel/dtb/sm8250-xiaomi-elish-csot.dtb`
-  （sha256 `d7840b30c36290e6735d6bf96605929304e16c199a510b373782589b64234354`，2026-11-21 晚加 PPS）；
+  （sha256 `6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`，2026-11-21 晚加 PPS）；
 - 不要用当前树 DTS 重建（会丢 17 节点/109 属性）；dtc 往返破坏的是 **L10C（regulators-1/ldo10）**，
   不是 L10A。详见 `kernel/dtb/README.md` 与 `NOTES.md`。
 

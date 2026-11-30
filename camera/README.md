@@ -1,12 +1,12 @@
 # 相机（前摄 OV8856 / 后摄 OV13B10 / 景深 Hi556）— 当前状态与用法
 
-> 适用：包版本 **2026.11.21**，内核 `6.18.44-current-sm8250`（release #15）。
+> 适用：包版本 **2026.11.30**，内核 `6.18.44-current-sm8250`（当前构建 #5）；相机组件自 2026-11-21 的实测基线未变。
 > 本文件只保留当前状态、安装、用法与限制；构建/CLI/方向配置见
 > [`elish-camera/README.md`](elish-camera/README.md)，架构与实测事实见
 > [`elish-camera/docs/architecture.md`](elish-camera/docs/architecture.md)，
 > 第三方 App 接口见 [`elish-camera/docs/interface.md`](elish-camera/docs/interface.md)。
 
-## 当前状态（2026-11-21 实机验收）
+## 当前状态（2026-11-30 复核；实机验收数据 2026-11-21）
 
 | 能力 | 状态 |
 |---|---|
