@@ -120,6 +120,16 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
 - **实测**：唤醒后 6 秒内的连按不再触发 suspend；9 秒后按电源正常睡眠。参数可实时写
   `/sys/module/pm8941_pwrkey/parameters/wake_ignore_ms`（0 关闭）。
 
+### 9e. A 口 QC 快充（0018，2026-11-30）
+
+- **问题**：`USBIN_OPTIONS_1_CFG` 只开了 `BC1P2_SRC_DETECT`，HVDCP 关闭；A 口 QC3.0 头
+  （倍思 BS-QC3CN001）只被当成 5V DCP，VBUS 不升压，`usb_type=DCP` / 1.95A 慢充。
+- **修复**：`0018-smb5-hvdcp-apsd-retry.patch` 打开 `HVDCP_EN`、`HVDCP_AUTONOMOUS_MODE_EN`、
+  `HVDCP_NO_AUTH_QC3`；APSD 重试 6×200ms、rerun 延时 2s、`Apsd not ready` 降为 debug；
+  APSD 成功后再补一次 `fcc_work`，避免 QC 晚到 9V 时 FCC 仍停在 1.5A。
+- **实测**：VBUS 8.56V、FCC 6A、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP
+  （QC 不经过 TCPM，`tcpm-source-psy` 仍 5V 是正常的）。
+
 ### 10. 内核集成与 initramfs hook（不是驱动补丁，但缺了会编译失败/破坏不变量）
 
 - `kernel/include/` 3 个头文件 + `kernel/INTEGRATION.md`：qcom_scm.h / mdt_loader.h / tee.h，
