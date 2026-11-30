@@ -19,7 +19,7 @@
 | 已驱动 | 传感器：加速度、环境光、旋转矢量方向、指南针 heading | ✅ |
 | 软件未完成 | 原始陀螺、原始磁力计三轴、接近/SAR | 🚫 用户态（libssc/udev）未暴露，非硬件驱动缺口（见 §6） |
 | 已驱动 | 传感器启动：`PRE_DELAY=0`、`IIO_DELAY=8`，M2 可写 registry | ✅ 开机到传感器可用 **20.9 s**（改造前 79s）；PD registry 初始化 **8.2 s**；`iio-sensor-proxy` 单实例 NRestarts=0 |
-| 可靠性 | 干净启动成功率 | ✅ 2026-11-30 复核：本次启动 sensors OK（up=21.37s，PDM-crash-count=0）；2026-11-26 以来 5 次启动未再复现（用户确认）。早期 ~13/14 的 PD 静默卡死见 §5 历史说明 |
+| 可靠性 | 干净启动成功率 | ✅ 正常；早期偶发 PD 静默卡死，近期未再复现（见 §5 历史说明） |
 | 已驱动 | **休眠/唤醒（s2idle）** | ✅ **睡眠死机已修复**（`kernel/patches/0009-fastrpc-listener-unfreezable.patch`）：20 次 s2idle 0 崩溃；唤醒后传感器 **3.3–6.0 s** 恢复 |
 | 已驱动（可配置） | 屏幕方向 / 平板模式 / 相机流重建 | ✅ `tablet_mode=on/off/auto`、`rebuild_mode=idle/live/off`；`elish-camera-ctl orientation` |
 | 已驱动 | 相机后端登录自启 | ✅ `elish-camera-autostart` + `/etc/xdg/autostart/elish-camera-autoserve.desktop` |
@@ -60,7 +60,7 @@
 | 未暴露 | 原始陀螺、原始磁力计三轴（μT）、接近/SAR（`HasProximity=false`） |
 | 硬件 | LSM6DSO（加速度+陀螺）、AK991x（磁力计）、TCS3701/BU27030（环境光）、SX932x（SAR/接近） |
 | 启动时间 | `PRE_DELAY=0`、`IIO_DELAY=8`：开机到传感器可用 **20.9 s**（release #15：kernel 3.13 s + userspace 18.64 s；`hexrpc-boot.log` `[start] up=20.96 sensors OK`；SLPI start up=12.85 s → PD registry 初始化约 8.1 s）；`iio-sensor-proxy` active、单实例、NRestarts=0 |
-| 可靠性 | 2026-11-30 复核：本次启动 sensors OK（up=21.37s，PDM-crash-count=0）；2026-11-26 以来 5 次启动未再复现（用户确认）。早期（~2026-11-21）曾约 13/14，PD 初始化偶发静默卡死（attach 只读 `hw_platform` 后停住、无崩溃/无 assign -22/registry timeout），与延迟无关，干净重启恢复；同 boot 内重启服务无效（历史） |
+| 可靠性 | 早期偶发 PD 初始化静默卡死（attach 只读 `hw_platform` 后停住、无崩溃/无 assign -22/registry timeout），与延迟无关，干净重启恢复；同 boot 内重启服务无效；近期未再复现（历史） |
 | 休眠/唤醒 | **PD `frpc_dsp` resume 崩溃已修复**（`kernel/patches/0009-fastrpc-listener-unfreezable.patch`）：打补丁内核自 2026-11-19 至 11-21 共 **20 次 s2idle**（含 10h47m、5h50m、5h43m、3h33m 等长睡）**0 次** PDM/fatal/crash；release #13 当日 **4 次 s2idle**（最长 25.8 分钟）0 崩溃，`/sys/power/suspend_stats` success=4 fail=0；唤醒后传感器恢复 **3.3 s / 6.0 s**（`journalctl -t elish-sensors-resume`；iio 未运行时 worker 会拉起它） |
 | iio 启动方式 | 启动脚本在 `IIO_DELAY` 后拉起；补丁版 iio 常驻等待热插（`staying alive ... (patched)`），健康检查最长 150 s；单实例、NRestarts=0 |
 | 剩余工作 | 原始陀螺/磁力计/接近仍需在 libssc/udev 层补类型/scale/units（天级，不是硬件驱动问题） |
@@ -155,7 +155,7 @@
 - 前摄 OV8856 固定焦点；
 - Hi556 是彩色 Bayer（Android 侧作 depth），本机只验证 RAW10 出流；
 - 充电：66W 需原厂 11V/6A 私有协议；5V 档保持 1.5A；SMB5 输入限流不可写、双泵发热，温度 ≥41.5°C 回退；
-- 传感器 PD 静默卡死：早期（~2026-11-21）约 1/14；2026-11-30 复核近期 5 次启动未再复现（本次 sensors OK），仍属 SLPI/PD 固件侧历史问题；
+- 传感器 PD 静默卡死：早期偶发（SLPI/PD 固件侧，干净重启恢复），近期未再复现，属历史问题；
 - pogo 键盘唤醒后可能 HID 假死（键盘 MCU/USB 侧；默认 `pogo/` 在唤醒后 +3s 脉冲 reset GPIO 规避，残余 3s 内打字可能丢键）；
 - 加速度计固件 `mount_matrix` 全 0；本机方向由 `81-libssc` udev 规则提供（换机型/方向不对时改该矩阵）；
 - 指纹 TA 需从 Android 厂商数据自提；
