@@ -191,6 +191,7 @@ dmesg | grep -iE 'frpc_dsp|PDM|crash detected' # 应为空
 
 # 充电 / PD 快充 / 分段曲线
 dmesg | grep -iE 'fast-charge current|charge soc-step|charge vbat-high'   # 6A 起步 + 按电量降档；A 口 QC 时 6000000 uA / usb 8560896 uV
+# 0019 后 SoC 已知时，90% 不应再出现 charge vbat-high 降到 500mA；该兜底只在 SoC 读不到时使用
 cat /sys/class/power_supply/pm8150b-charger/{voltage_now,current_max,usb_type}
 cat /sys/class/power_supply/bq27z561-0/current_now   # PD 9V/PPS 11V 时每 gauge ~1.8–2.0A（合计 ~3.8A）；A 口 QC 时每 gauge ~2.0A（合计 ~4.2A，输入 ~20W）
 cat /sys/class/power_supply/bq2597x-master/present   # 1 = 电荷泵已接（0014 修复后）

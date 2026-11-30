@@ -11,7 +11,7 @@
 
 > 基线：Linux **6.18.44** + Armbian sm8250 补丁（获取方式见 `ARMBIAN-BASELINE.md`）+ 指纹内核文件 +
 > 传感器/相机/充电补丁。目标内核版本必须仍是 `6.18.44-current-sm8250`（ABI/模块依赖）。
-> 当前已部署 release 构建 **#22**（2026-11-22，release 配置，无 PM_DEBUG / DPM_WATCHDOG 等诊断项；含 0009 睡眠修复、0010–0013 PD 快充/分段充电、0014–0015 bq2597x 并联泵、0016 满电状态修复、0017 唤醒后电源键抑制）。
+> 当前已部署 release 构建 **#22**（2026-11-22，release 配置，无 PM_DEBUG / DPM_WATCHDOG 等诊断项；含 0009 睡眠修复、0010–0013 PD 快充/分段充电、0014–0015 bq2597x 并联泵、0016 满电状态修复、0017 唤醒后电源键抑制、0018 A 口 QC、0019 高电量 FCC 修复）。
 
 ## 文件
 
@@ -41,6 +41,7 @@
 | `patches/0016-bq27xxx-discharging-status.patch` | 电量计状态优先级：先看电流方向（放电→`DISCHARGING`），再看 `FC` 满电标志；修复 100% 拔线后仍显示 `Full`/充电图标的问题 |
 | `patches/0017-pwrkey-post-resume-grace.patch` | 唤醒后电源键抑制：resume 完成后 `wake_ignore_ms`（默认 6000ms）内的电源键事件直接丢弃，避免 s2idle 恢复期间连按电源被 logind 当成反复 suspend（屏幕亮一下又灭）；参数可在 `/sys/module/pm8941_pwrkey/parameters/wake_ignore_ms` 实时调整 |
 | `patches/0018-smb5-hvdcp-apsd-retry.patch` | A 口 QC2.0/3.0：在 `USBIN_OPTIONS_1_CFG` 打开 `HVDCP_EN`/`HVDCP_AUTONOMOUS_MODE_EN`/`HVDCP_NO_AUTH_QC3`；APSD 重试改为 6×200ms、rerun 2s、`Apsd not ready` 降为 debug，APSD 成功后补一次 `fcc_work`。实测倍思 A 口 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
+| `patches/0019-charger-soc-band-wins-over-vbat-high.patch` | 高电量不再被 `vbat-high` 对半降到 500mA：SoC 已知时以 `soc-step` 曲线为准（90–93% 维持 1.5A），只有 SoC 读不到时才用 `vbat-high` 兜底；修复 QC 充电 >90% 时电池反而放电 |
 | `build-and-install.sh` | 一键：应用补丁/配置/编译/模块/DTB/initramfs hook/启动槽（调用 `update-boot-image.sh`） |
 | `update-boot-image.sh` | 推荐：预检 DTB/initramfs + 备份目标 Linux 启动槽 + 重建 + 回读校验（自动检测） |
 | `compat-check.sh` | 升级前只读兼容性检查：补丁 dry-run + 整文件副本 diff + 关键符号/DTS 检查 |
@@ -91,6 +92,8 @@ patch -p1 < <本包>/kernel/patches/0014-bq2597x-probe-typec-notifier.patch
 patch -p1 < <本包>/kernel/patches/0015-bq2597x-soc-gated-charging.patch
 patch -p1 < <本包>/kernel/patches/0016-bq27xxx-discharging-status.patch
 patch -p1 < <本包>/kernel/patches/0017-pwrkey-post-resume-grace.patch
+patch -p1 < <本包>/kernel/patches/0018-smb5-hvdcp-apsd-retry.patch
+patch -p1 < <本包>/kernel/patches/0019-charger-soc-band-wins-over-vbat-high.patch
 # 补丁状态判定（增量树常见“上下文漂移”）：正向 dry-run → 反向 dry-run → 新增行内容命中（≥70%）。
 # 0010/0011/0014 在已演进的树里正反向都失败，但内容已并入，会显示“已应用（上下文漂移）”。
 # 3) 让 QCOM_MDT_LOADER 用户可选（若树内 Kconfig 仍是裸 tristate）
