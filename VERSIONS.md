@@ -138,7 +138,7 @@ md5 `51c3b3bef20a76d386a516dfbcc72b68`（7,633,828 B）。
 | TA gfenu | 从**你自己设备** Android 固件提取（9 文件，约 4.8 MB） | 见 `fingerprint/extract/README.md`（脚本自动校验） |
 | 驱动源码 | `kernel/qseecom/`、`kernel/mdt_loader.c`、`kernel/qcom_scm.c`、`kernel/goodix_fp_spi/` | 编译验证 |
 
-## 本版验证摘要（2026-11-21）
+## 验证摘要（2026-11-30 复核；历史实测 2026-11-21）
 
 - release #18 干净启动：`Startup finished 21.9 s`（kernel 3.1 + userspace 18.8）；传感器栈、指纹 19 OK/1 WARN、
   GNSS、相机 23 OK 自检通过（个别启动会命中已知的传感器偶发问题，见 `docs/HARDWARE-STATUS.md`）。

@@ -1,7 +1,7 @@
 # 补丁与配置修改总清单（合并包）
 
 本包所有代码修改以补丁/源码文件形式提供；**不含编译产物、固件**。
-状态基线：2026-11-21（release 内核 #13）。历史演进见 `docs/HISTORY.md`。
+状态基线：2026-11-30（内核 #5，含 0018 HVDCP/QC 与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。历史演进见 `docs/HISTORY.md`。
 
 ## 一、内核（多项目共用一次构建，详见 `kernel/README.md`）
 

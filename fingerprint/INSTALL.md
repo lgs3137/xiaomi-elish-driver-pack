@@ -7,7 +7,7 @@
 > （`../install.sh` / `../install/build-userspace.sh`）；下面是手动等价步骤。
 > 危险点先读 `NOTES.md`：内核 ABI 三件套、CMA、TA 拒服务、libfprint 被 apt 覆盖（建议 hold）、PAM。
 >
-> 文档基线：2026-11-21（安装后自检基准：`OK=19 WARN=1 FAIL=0`；WARN 为旧 `--pam` sudo 指纹栈未启用）。
+> 文档基线：2026-11-27（含 mismatch CANCEL / finger-needed / GDM claim 修复）；2026-11-30 复核代码未变。安装后自检基准：`OK=19 WARN=1 FAIL=0`（WARN 为旧 `--pam` sudo 指纹栈未启用）。
 
 ## 0. 前置与备份
 

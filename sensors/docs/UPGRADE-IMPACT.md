@@ -1,5 +1,7 @@
 # 升级影响评估（软件包 / 内核升级会破坏什么，哪些能修，哪些必须保持）
 
+> **2026-11-30 复核**：传感器组件/补丁未变；内核升级时同时保留 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`（keyd）与 0018（A 口 QC）。
+
 > 结论基于 2026-11-21 本机实测状态（kernel `6.18.44-current-sm8250` release #13，Armbian 26.8.14 noble，
 > armbian-firmware-full 已 hold）。
 > 原则：**升级前先读本文件；内核/固件/boot 镜像是高风险项。** 任何升级后都跑一遍
