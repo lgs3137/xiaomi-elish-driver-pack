@@ -56,6 +56,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | **Biometric auth (optional)** | bioauth: generic PAM biometric stack (fingerprint/password, single fullscreen UI, optional sudo/pkexec wiring) | ✅ | **Not installed by default**; `--with-bioauth`, docs in `bioauth/INSTALL.md` |
 | **GNSS** | Airoha AG3335: QUP5 UART + PAIR + gpsd + GeoClue2 | ✅ | Real outdoor fix validated (mode=3, 12 sats); GeoClue location + compass heading; Pure Maps validated |
 | **Camera** | Front OV8856 3280×2464 / rear OV13B10 4208×3120 full-res photo/record | ✅ | GPU debayer + Venus HEVC/H.264 at ~30 fps; two V4L2 virtual cameras |
+| **Video codec (optional)** | Qualcomm Venus VA-API: H.264/HEVC/VP9 decode, H.264/HEVC/VP8 encode | ✅ | Reuses [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2 (MIT, source not vendored); `sudo ./install.sh --with-venus --yes` or `sudo ./venus/install.sh`; off by default, verify with `vainfo` |
 | Camera | Rear AF/AE/AWB, CN3927V VCM, EEPROM 24c64 | ✅ | Software AF sweep writes the focus sysfs |
 | Camera | PipeWire / xdg-desktop-portal / Snapshot | ✅ | Two `media.role=Camera` nodes; portal frame capture validated |
 | Camera | LSC / CCM image tuning | ✅ | **No tuning data is shipped**; only on-device read-only extraction scripts. After local extraction: enabled by default (rear vignetting 4.4× → ~1×); neutral/off without data; disable with `ELISH_LSC=0`/`ELISH_CCM=0` |
@@ -272,6 +273,7 @@ sudo ./install.sh --android /path/vendor_a.img --pmos /path/firmware-xiaomi-elis
 | GNOME torch (optional) | `sudo ./torch/install.sh` (logout/login afterwards) |
 | Tablet-mode switch (optional) | `sudo ./tablet-mode/install.sh` (on/off/auto; logout/login afterwards) |
 | PPS fast-charge service (optional, enabled) | `sudo ./pps-charger/install.sh` (turnkey: `--with-pps-charger`) |
+| Venus VA-API hardware codec (optional) | `sudo ./venus/install.sh` (turnkey: `--with-venus`; verify `vainfo` / `./venus/verify.sh`) |
 | bioauth (optional, not default) | `sudo ./install.sh --no-deps --skip-extract --skip-build --with-bioauth --yes` (sudo/pkexec wiring: `bioauth/INSTALL.md`) |
 | Hardening (optional, recommended) | disable GDM autologin, remove passwordless sudo, keep fingerprint authorization: `docs/HARDENING.md` |
 

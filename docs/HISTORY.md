@@ -29,6 +29,10 @@
   早已超过 15s，防不住这次抖动；真正的修复是冷启动不发布猜测。
 - **已知限制**：SSC 固件 `mount_matrix` 全 0（启动会看到 iio-sensor-proxy 的 fallback 日志），实际自动旋转方向由
   `sensors/systemd/udev/81-libssc-xiaomi-elish.rules` 的 `ACCEL_MOUNT_MATRIX` 提供；换机型/方向不对时改该矩阵。
+- **可选 Venus VA-API 组件**：新增 `venus/`，复用
+  `scx110a/qcom-va-driver-venus` v1.1.2（源码不随包：安装时下载 release `.deb` 或
+  `--from-source` 构建）；一键器 `--with-venus`；`vainfo` 显示 H.264/HEVC/VP9 解码与
+  H.264/HEVC/VP8 编码；FFmpeg 用 VA-API，不用 `v4l2m2m`。
 
 ## 2026-11-27 — sudo 指纹“不可用”根因修复 + bioauth 交互优化
 

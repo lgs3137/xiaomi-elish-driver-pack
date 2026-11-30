@@ -31,6 +31,7 @@ pogo/          默认组件：pogo 键盘唤醒自动复位（sleep hook + 脉�
 torch/         可选：GNOME 46 手电筒 Quick Settings 扩展 + torch CLI（默认不装；--with-torch 或单独 install.sh）
 tablet-mode/   可选：平板模式开关（开/关/自动）+ GNOME 46 控制中心扩展；uinput helper + 键盘拔插检测 + systemd 服务
 pps-charger/   可选：受控 11V PPS 快充服务（8s keep-alive、温度分档；装后默认启用；--with-pps-charger）+ 控制中心「充电功率」扩展
+venus/         可选：Qualcomm Venus VA-API 硬件编解码（复用 scx110a/qcom-va-driver-venus；默认不装；--with-venus）
 utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平板模式）
 ```
 

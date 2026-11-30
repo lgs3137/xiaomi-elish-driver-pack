@@ -107,6 +107,18 @@
 | 验证 | `sudo ./pps-charger/verify.sh`；`journalctl -u elish-pps-charger` |
 | 回滚 | `sudo ./pps-charger/uninstall.sh`（并退回 9V 固定档） |
 
+## venus（可选组件，默认不装）
+
+| 项 | 值 |
+|---|---|
+| 组件 | Qualcomm Venus VA-API 硬件编解码（H.264/HEVC/VP9 解码，H.264/HEVC/VP8 编码） |
+| 上游 | [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2（MIT；源码不随包） |
+| 文件 | `venus/`（install/uninstall/verify + README；安装时下载 release `.deb` 或 `--from-source` 构建） |
+| 安装 | 默认不装；turnkey `--with-venus`，或 `sudo ./venus/install.sh` |
+| 依赖 | 内核 `CONFIG_VIDEO_QCOM_VENUS=m`（本包已含）、`/lib/firmware/qcom/venus-5.2`、`/dev/video-dec*`/`enc*` |
+| 验证 | `vainfo` 显示 `Qualcomm Venus V4L2 stateful`；`./venus/verify.sh` |
+| 说明 | 仅逐行 4:2:0；无 VPP；不支持 AV1/MPEG-2；VP9 有已知兼容性问题；FFmpeg 用 VA-API，不用 `v4l2m2m` |
+
 ## 传感器用户态
 
 | 组件 | 版本/来源 | 安装后 sha256（参考） |

@@ -49,6 +49,7 @@
 | **生物认证（可选）** | bioauth：通用 PAM 生物认证栈（指纹/密码，单窗口全屏 UI，sudo/pkexec 可选接入） | ✅ | **默认不装**；`--with-bioauth` 安装；回滚/救援见 `bioauth/INSTALL.md` |
 | **GNSS** | Airoha AG3335（QUP5 UART + PAIR + gpsd + GeoClue2） | ✅ | 室外真实定位已验证（mode=3、12 星）；GeoClue 位置与指南针 heading；Pure Maps 已验证；**按需启停**（socket 触发/空闲停止，s2idle 后 cold start） |
 | **相机** | 前摄 OV8856 3280×2464 / 后摄 OV13B10 4208×3120 全分辨率拍照/录像 | ✅ | GPU debayer + Venus HEVC/H.264，~30 fps；两个 V4L2 虚拟相机 |
+| **视频编解码（可选）** | Qualcomm Venus VA-API：H.264/HEVC/VP9 解码，H.264/HEVC/VP8 编码 | ✅ | 复用 [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2（MIT，源码不随包）；`sudo ./install.sh --with-venus --yes` 或 `sudo ./venus/install.sh`；默认不装，`vainfo` 验证 |
 | 相机 | 后摄 AF/AE/AWB、CN3927V VCM、EEPROM 24c64 | ✅ | 软件 AF 扫焦写 focus sysfs |
 | 相机 | PipeWire / xdg-desktop-portal / Snapshot | ✅ | 两个 `media.role=Camera` 节点，portal 取流已实测 |
 | 相机 | LSC / CCM 画质调校 | ✅ | **不随包提供调校数据**，仅提供本机只读提取脚本；提取后默认启用（后摄暗角 4.4×→~1×），未提取时中性/关闭；`ELISH_LSC=0`/`ELISH_CCM=0` 可关 |
@@ -258,6 +259,7 @@ sudo ./install.sh --android /path/vendor_a.img --pmos /path/firmware-xiaomi-elis
 | GNOME 手电筒（可选） | `sudo ./torch/install.sh`（装完注销/重新登录） |
 | 平板模式开关（可选） | `sudo ./tablet-mode/install.sh`（开/关/自动；装完注销/重新登录） |
 | PPS 快充服务（可选，装后启用） | `sudo ./pps-charger/install.sh`（一键器：`--with-pps-charger`） |
+| Venus VA-API 硬件编解码（可选） | `sudo ./venus/install.sh`（一键器：`--with-venus`；验证 `vainfo` / `./venus/verify.sh`） |
 | 控制台静音（可选） | `sudo ./install/quiet-console.sh`（sysctl + boot loglevel=3；`--rollback` 回滚） |
 | bioauth（可选，默认不装） | `sudo ./install.sh --no-deps --skip-extract --skip-build --with-bioauth --yes`（接入 sudo/pkexec 见 `bioauth/INSTALL.md`） |
 | 安全加固（可选，推荐） | 关闭 GDM 自动登录、删除 sudo 免密、保留指纹授权：见 `docs/HARDENING.md` |

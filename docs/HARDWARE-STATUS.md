@@ -127,7 +127,7 @@
 | **GNSS** | **Airoha AG3335**：`/dev/ttyHS1`（QUP5 UART，921600）+ `airoha_gps.ko`（供电/时钟/pinctrl）+ `airoha-gnssd`（PAIR002 + PAIR 运行时初始化/cold start + NMEA→pty）+ `gpsd`（`/dev/ttyGNSS0`，NMEA0183）+ `gps-nmea-share` → GeoClue2（`/run/gps-share.sock`）；**按需启停**：`gpsd.socket`/`gps-nmea-share.socket` 触发，`gnss-idle.timer` 空闲停止；实机 NMEA 1 Hz，与传感器/罗盘可同时工作；室外真实 fix 验证 mode=3、12 星、GGA quality=1。地图应用：GNOME Maps 仅位置（不读传感器）；**Pure Maps 3.5.1（Flathub）已验证**；朝向：本包 polkit 规则放行 geoclue 的 `ClaimCompass`，实测 GeoClue Location 同时返回位置与 heading，Pure Maps 罗盘在跟随/导航且速度<10km/h 时激活 |
 | 指纹 | Goodix GF3626：fprintd 录入/验证、GDM 解锁、sudo 认证（当前接入 bioauth；旧 `pam_fprintd` 栈可选；NOPASSWD 未停用则被绕过）、`fp-ta-watchdog` + resume 钩子（ensure-loader，不自动探测）自动恢复；TA 重载需 9MiB 连续 CMA，严重碎片时仍要重启 |
 | 相机闪光灯 | `/sys/class/leds/white:flash`（v4l2 flash LED）；开机误闪修复（`flash-led/`，默认）；可选手电筒（`torch/`：GNOME 46 控制中心开关 + `torch` CLI，默认不装） |
-| 视频编解码 | Venus V4L2 stateful：`vainfo` → H.264/HEVC 解码/编码；Firefox VA-API |
+| 视频编解码 | Venus V4L2 stateful：`vainfo` → H.264/HEVC/VP9 解码、H.264/HEVC/VP8 编码；Firefox VA-API；可选组件 `venus/`（qcom-va-driver-venus v1.1.2，默认不装，`--with-venus`） |
 | GPU/存储/总线 | Adreno/freedreno、UFS、PCIe、USB 主机 |
 | PMIC/杂项 | regulator、ADC、thermal、RTC、flash LED、UCSI 等 |
 | 睡眠/唤醒 | s2idle 死机已修复（`0009` fastrpc listener `PF_NOFREEZE`）；唤醒后传感器 3.3–6.0 s 恢复（见 §2.1） |

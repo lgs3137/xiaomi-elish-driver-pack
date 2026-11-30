@@ -18,6 +18,7 @@
 #   --with-pogo / --no-pogo        默认组件：pogo 键盘唤醒自动复位（sleep hook + 脉冲键盘 reset GPIO）；默认装
 #   --with-tablet-mode             可选：平板模式开关（开/关/自动；控制中心扩展 + uinput helper）；默认不装
 #   --with-pps-charger             可选：受控 11V PPS 快充服务（8s keep-alive；安装后启用）
+#   --with-venus                    可选：Qualcomm Venus VA-API 硬件编解码（复用 scx110a/qcom-va-driver-venus；默认不装）
 #   --no-fingerprint               跳过指纹
 #   --with-dtb [--write-boot]      只安装包内单一联合 DTB（含 Hi556），不重编内核；
 #                                  --write-boot 才重建 Linux 槽（自动检测，需确认）
@@ -45,7 +46,7 @@ ANDROID=""; PMOS=""; FP=""; FP_ADB=0
 WITH_GNSS=1; WITH_CAMERA=1; WITH_FP=1; WITH_KERNEL=0; WITH_REGVER=0
 WITH_DTB=0; WITH_CAMERA_TUNING=1; SKIP_KERNEL_CHECK=0
 WITH_BIOAUTH=0; BIOAUTH_SUDO=0; BIOAUTH_PKEXEC=0
-WITH_TORCH=0; WITH_TABLET_MODE=0; WITH_PPS_CHARGER=0; WITH_POGO=1
+WITH_TORCH=0; WITH_TABLET_MODE=0; WITH_PPS_CHARGER=0; WITH_VENUS=0; WITH_POGO=1
 DO_DEPS=1; SKIP_EXTRACT=0; SKIP_BUILD=0; SKIP_INSTALL=0; SKIP_CHECK=0
 PAM=0; FORCE=0; KSRC=""; WRITE_BOOT=0
 
@@ -73,6 +74,8 @@ while [ $# -gt 0 ]; do
         --no-pogo) WITH_POGO=0; shift ;;
         --with-pps-charger) WITH_PPS_CHARGER=1; shift ;;
         --no-pps-charger) WITH_PPS_CHARGER=0; shift ;;
+        --with-venus) WITH_VENUS=1; shift ;;
+        --no-venus) WITH_VENUS=0; shift ;;
         --no-fingerprint) WITH_FP=0; shift ;;
         --with-kernel) WITH_KERNEL=1; shift ;;
         --kernel-src) KSRC=${2:-}; shift 2 ;;
@@ -303,6 +306,18 @@ if [ "$SKIP_INSTALL" = 0 ]; then
         log "跳过 PPS 快充服务（可选组件；加 --with-pps-charger 安装）"
     fi
 
+    if [ "$WITH_VENUS" = 1 ]; then
+        step "5e4) Venus VA-API 硬件编解码（可选）"
+        VARGS=()
+        [ "$DRY_RUN" = 1 ] && VARGS+=(--dry-run)
+        [ "$ASSUME_YES" = 1 ] && VARGS+=(--yes)
+        [ "$DO_DEPS" = 0 ] && VARGS+=(--no-deps)
+        [ "$FORCE" = 1 ] && VARGS+=(--force)
+        run bash "$PKG_ROOT/venus/install.sh" "${VARGS[@]}"
+    else
+        log "跳过 Venus VA-API（可选组件；加 --with-venus 安装）"
+    fi
+
     if [ "$WITH_BIOAUTH" = 1 ]; then
         step "5f) bioauth（可选）通用生物认证 PAM 栈"
         BARGS=()
@@ -371,6 +386,8 @@ cat <<EOF
 6) 可选 GNOME 手电筒（默认不装）：sudo ./install.sh --no-deps --skip-extract --skip-build --with-torch --yes
    装好后注销/重新登录；控制中心（右上角或 Super+S）出现「手电筒」开关（5 分钟自动关）。
    拍照闪光灯（flash_strobe）仍未支持：内核未开 CONFIG_V4L2_FLASH_LED_CLASS。
+6b) 可选 Venus VA-API 硬件编解码（默认不装）：sudo ./install.sh --no-deps --skip-extract --skip-build --with-venus --yes
+   或：sudo $PKG_ROOT/venus/install.sh；验证：vainfo / sudo $PKG_ROOT/venus/verify.sh
 7) 默认组件（已自动装）：flash-led 开机误闪修复；pogo 键盘唤醒自动复位
    （唤醒后 +3s 脉冲键盘 reset GPIO，键盘重枚举 ~1–1.5s；不需要时 --no-pogo 跳过，
    卸载 sudo ./pogo/uninstall.sh，自检 sudo ./pogo/verify.sh）。

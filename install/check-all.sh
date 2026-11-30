@@ -71,6 +71,17 @@ else
   echo "  WARN  缺少 pps-charger/verify.sh"
 fi
 
+step "4b5. Venus VA-API 硬件编解码（可选组件；未安装则跳过）"
+if [ -e /usr/lib/aarch64-linux-gnu/dri/msm_drv_video.so ] || dpkg -s qcom-va-driver >/dev/null 2>&1; then
+  if [ -x "$HERE/venus/verify.sh" ]; then
+    "$HERE/venus/verify.sh" || FAIL=1
+  else
+    echo "  WARN  缺少 venus/verify.sh"
+  fi
+else
+  echo "  SKIP  未安装 Venus VA-API（可选；sudo ./venus/install.sh 或 --with-venus）"
+fi
+
 step "4c. bioauth（可选组件；未安装则跳过）"
 if [ -x /usr/local/libexec/bioauthd ]; then
   if command -v bioauth-doctor >/dev/null 2>&1; then
