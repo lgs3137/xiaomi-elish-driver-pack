@@ -1,0 +1,85 @@
+--- a/drivers/power/supply/qcom_pm8150b_charger.c
++++ b/drivers/power/supply/qcom_pm8150b_charger.c
+@@ -134,6 +134,9 @@
+ 
+ #define CMD_APSD				0x341
+ #define APSD_RERUN_BIT				BIT(0)
++#define CMD_HVDCP_2				0x343
++#define FORCE_5V_BIT				BIT(3)
++#define FORCE_9V_BIT				BIT(4)
+ 
+ #define CMD_ICL_OVERRIDE			0x342
+ #define ICL_OVERRIDE_BIT			BIT(0)
+@@ -326,6 +329,7 @@
+ 	unsigned int fcc_ua;
+ 	unsigned int fcc_base;
+ 	int taper_band;
++	bool qc_5v_fallback;
+ };
+ 
+ static enum power_supply_property smb5_properties[] = {
+@@ -735,6 +739,52 @@
+ 		 why, ua);
+ }
+ 
++/*
++ * At high SoC the 9V QC path is no longer useful: the bq2597x pump cannot
++ * regulate into a nearly-full pack.  The pre-QC kernel simply stayed on 5V
++ * DCP and let SMB5 charge to 100%.  Without this fallback the PMIC remains
++ * in HVDCP mode at 5V with a very low input current, so the pack discharges
++ * even though a QC charger is attached (slow 5V chargers still work because
++ * they never enter HVDCP).
++ */
++static void smb5_qc_5v_fallback(struct smb5_chip *chip, bool enable)
++{
++	unsigned int hvdcp = HVDCP_EN_BIT |
++			     HVDCP_AUTONOMOUS_MODE_EN_CFG_BIT |
++			     HVDCP_NO_AUTH_QC3_CFG_BIT;
++	int rc;
++
++	if (enable) {
++		regmap_update_bits(chip->regmap, chip->base + USBIN_OPTIONS_1_CFG,
++				   hvdcp, 0);
++		regmap_update_bits(chip->regmap, chip->base + USBIN_ADAPTER_ALLOW_CFG,
++				   USBIN_ADAPTER_ALLOW_MASK, 0);
++		regmap_update_bits(chip->regmap, chip->base + CMD_HVDCP_2,
++				   FORCE_5V_BIT, FORCE_5V_BIT);
++		regmap_update_bits(chip->regmap, chip->base + CMD_APSD,
++				   APSD_RERUN_BIT, APSD_RERUN_BIT);
++		chip->qc_5v_fallback = true;
++		dev_info(chip->dev, "high SoC: QC HVDCP off, legacy 5V charging\n");
++	} else {
++		regmap_update_bits(chip->regmap, chip->base + USBIN_OPTIONS_1_CFG,
++				   hvdcp, hvdcp);
++		regmap_update_bits(chip->regmap, chip->base + USBIN_ADAPTER_ALLOW_CFG,
++				   USBIN_ADAPTER_ALLOW_MASK,
++				   USBIN_ADAPTER_ALLOW_5V_OR_9V_TO_12V);
++		regmap_update_bits(chip->regmap, chip->base + CMD_HVDCP_2,
++				   FORCE_5V_BIT, 0);
++		regmap_update_bits(chip->regmap, chip->base + CMD_APSD,
++				   APSD_RERUN_BIT, APSD_RERUN_BIT);
++		chip->qc_5v_fallback = false;
++		dev_info(chip->dev, "SoC below 88%%: QC HVDCP restored\n");
++	}
++
++	rc = regmap_update_bits(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++				CHARGING_ENABLE_CMD_BIT, CHARGING_ENABLE_CMD_BIT);
++	if (rc < 0)
++		dev_err(chip->dev, "failed to re-enable charging rc=%d\n", rc);
++}
++
+ static void smb5_taper_work(struct work_struct *work)
+ {
+ 	struct smb5_chip *chip = container_of(work, struct smb5_chip,
+@@ -762,6 +812,11 @@
+ 	soc = smb5_batt_soc(chip);
+ 	band = smb5_soc_band(soc);
+ 
++	if (soc >= 90 && !chip->qc_5v_fallback)
++		smb5_qc_5v_fallback(chip, true);
++	else if (soc >= 0 && soc < 88 && chip->qc_5v_fallback)
++		smb5_qc_5v_fallback(chip, false);
++
+ 	if (band >= 0 && band != chip->taper_band) {
+ 		chip->taper_band = band;
+ 		target = smb5_soc_band_current(band);

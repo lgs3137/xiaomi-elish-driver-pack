@@ -1,0 +1,67 @@
+--- a/drivers/power/supply/bq25970_charger.c
++++ b/drivers/power/supply/bq25970_charger.c
+@@ -2119,13 +2119,39 @@
+ 
+ /* Do not run the parallel charge pump when the pack is already full. */
+ #define BQ2597X_PUMP_SOC_MAX	96
++/*
++ * The bq2597x is a 2:1 charge pump: at 5 V VBUS its output is only ~2.5 V,
++ * far below a 4.3-4.5 V pack.  Enabling it on a 5 V DCP/QC fallback makes it
++ * sit in a non-switching state and can hold the main SMB5 charger down to a
++ * few hundred mA (observed as ~1.5 W at 90% SoC).  Only enable the pump when
++ * VBUS is high enough for 2:1 conversion; at 5 V leave charging to SMB5.
++ */
++#define BQ2597X_PUMP_VBUS_MIN_UV	6500000
++
++static int bq2597x_usb_vbus_uv(void)
++{
++	struct power_supply *psy;
++	union power_supply_propval propval;
++	int uv = -1;
++
++	psy = power_supply_get_by_name("pm8150b-charger");
++	if (!psy)
++		return -1;
++
++	if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_VOLTAGE_NOW,
++				       &propval))
++		uv = propval.intval;
++	power_supply_put(psy);
++
++	return uv;
++}
+ 
+ static void bq2597x_charge_work(struct work_struct *work)
+ {
+ 	struct bq2597x *bq = container_of(work, struct bq2597x,
+ 					  charge_work.work);
+ 	bool enable = false;
+-	int soc;
++	int soc, vbus_uv;
+ 
+ 	if (!bq->usb_present) {
+ 		bq2597x_apply_charge(bq, false);
+@@ -2133,15 +2159,22 @@
+ 	}
+ 
+ 	soc = bq2597x_batt_soc();
++	vbus_uv = bq2597x_usb_vbus_uv();
+ 	if (soc < 0) {
+ 		if (!bq->soc_warned) {
+ 			bq_err("battery SoC unavailable, parallel charging kept off\n");
+ 			bq->soc_warned = true;
+ 		}
+-	} else if (soc < BQ2597X_PUMP_SOC_MAX) {
++	} else if (soc < BQ2597X_PUMP_SOC_MAX &&
++		   vbus_uv >= BQ2597X_PUMP_VBUS_MIN_UV) {
+ 		enable = true;
+ 	}
+ 
++	if (!enable && bq->charge_enabled &&
++	    vbus_uv >= 0 && vbus_uv < BQ2597X_PUMP_VBUS_MIN_UV)
++		bq_info("pump off: VBUS %d uV < %d uV\n", vbus_uv,
++			BQ2597X_PUMP_VBUS_MIN_UV);
++
+ 	bq2597x_apply_charge(bq, enable);
+ 	schedule_delayed_work(&bq->charge_work, msecs_to_jiffies(30000));
+ }
