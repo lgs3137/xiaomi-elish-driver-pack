@@ -28,7 +28,7 @@
 - [安装](#安装)
 - [构建](#构建)
 - [验证](#验证)
-- [已知限制](#已知限制)
+- [硬件限制 / 未完成](#硬件限制无法通过本包改变)
 - [Credit / 上游代码](#credit--上游代码)
 - [开源协议](#开源协议mit)
 
@@ -36,7 +36,7 @@
 
 ## 支持状态一览
 
-> ✅ 完美运行（当前可用、已实测） · ⚠️ 基本运行（可用但有已知限制） · 🚫 受限/未完成 · — 本机不存在
+> ✅ 完美运行（当前可用、已实测） · ⚠️ 基本运行（项目尚未做完、有已知限制） · 🚫 受限/未完成 · — 本机不存在；**硬件本身的限制见下方「硬件限制」**。
 
 | 子系统 | 组件 | 状态 | 说明 |
 |---|---|---|---|
@@ -48,13 +48,12 @@
 | **指纹** | Goodix GF3626（fprintd 录入/验证、GDM 锁屏/登录、sudo 指纹） | ✅ | TA 需自提；TA 拒服务看门狗自动恢复 |
 | **生物认证（可选）** | bioauth：通用 PAM 生物认证栈（指纹/密码，单窗口全屏 UI，sudo/pkexec 可选接入） | ✅ | **默认不装**；`--with-bioauth` 安装；回滚/救援见 `bioauth/INSTALL.md` |
 | **GNSS** | Airoha AG3335（QUP5 UART + PAIR + gpsd + GeoClue2） | ✅ | 室外真实定位已验证（mode=3、12 星）；GeoClue 位置与指南针 heading；Pure Maps 已验证；**按需启停**（socket 触发/空闲停止，s2idle 后 cold start） |
-| **相机** | 前摄 OV8856 3280×2464 / 后摄 OV13B10 4208×3120 全分辨率拍照/录像 | ⚠️ | GPU debayer + Venus HEVC/H.264，~30 fps；两个 V4L2 虚拟相机；**前后摄不能同时出流**、前摄固定焦点、Hi556 仅 RAW10（无彩色/深度用户态），详见「已知限制」 |
+| **相机** | 前摄 OV8856 3280×2464 / 后摄 OV13B10 4208×3120 全分辨率拍照/录像 | ✅ | GPU debayer + Venus HEVC/H.264，~30 fps；两个 V4L2 虚拟相机；**硬件限制**（前后摄不能同时出流、前摄固定焦点、Hi556 仅 RAW10）见「硬件限制」；Hi556 用户态见下一行 |
 | **视频编解码（可选）** | Qualcomm Venus VA-API：H.264/HEVC/VP9 解码，H.264/HEVC/VP8 编码 | ✅ | 复用 [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2（MIT，源码不随包）；`sudo ./install.sh --with-venus --yes` 或 `sudo ./venus/install.sh`；默认不装，`vainfo` 验证 |
 | 相机 | 后摄 AF/AE/AWB、CN3927V VCM、EEPROM 24c64 | ✅ | 软件 AF 扫焦写 focus sysfs |
 | 相机 | PipeWire / xdg-desktop-portal / Snapshot | ✅ | 两个 `media.role=Camera` 节点，portal 取流已实测 |
 | 相机 | LSC / CCM 画质调校 | ✅ | **不随包提供调校数据**，仅提供本机只读提取脚本；提取后默认启用（后摄暗角 4.4×→~1×），未提取时中性/关闭；`ELISH_LSC=0`/`ELISH_CCM=0` 可关 |
 | 相机 | Hi556 景深 | ⚠️ | **RAW 出流已验证**（2592×1944 SGRBG10 @ ~30 fps，checker test pattern），节点已合并进**单一联合 DTB**；无深度/彩色用户态 |
-| 相机 | 前后摄同时出流 | 🚫 | CAMSS/DTB 资源限制，一次只能一路 |
 | **相机闪光灯/手电筒** | 后摄闪光灯 LED（PM8150L `white:flash`）：开机误闪修复 + 手电筒 | ✅ | **开机 logo 阶段误闪已修复**（默认组件 `flash-led/`）；手电筒可选 GNOME 46 控制中心开关 + `torch` CLI（`--with-torch`，默认不装） |
 | **内核/系统** | 联合 DTB（传感器 vmids + 指纹节点 + GNSS QUP5 UART + 相机节点 + Hi556） | ✅ | 模型级、无本机私有信息；构建/校验见 `kernel/dtb/README.md` |
 | 内核 | fastrpc SDSP VMID/sensors-PD、QSEECOM/TEE、mdt_loader、qcom_scm、goodix_fp_spi | ✅ | 指纹/传感器内核层 |
@@ -65,7 +64,7 @@
 | 系统 | 显示/触摸/笔/霍尔/电池/音频/WiFi/BT/USB 键鼠/GPU/UFS/PCIe/Venus | ✅ | 均实测可用；**音频已修复**（2026-11-13，PulseAudio/WirePlumber PCM 争用，见 `docs/HARDWARE-STATUS.md`） |
 | 系统 | 屏幕方向/平板模式/自动旋转配置 | ✅ | `tablet_mode=on/off/auto`、`rebuild_mode`；无保护套可用可选组件 `tablet-mode/`（控制中心开关 + uinput 虚拟霍尔）；方向矩阵由 `81-libssc` udev 规则提供 |
 | 系统 | 睡眠唤醒后 pogo 键盘 | ✅ | 唤醒后 HID 假死已有默认组件 `pogo/` 规避：每次唤醒 +3s 自动脉冲键盘 reset GPIO（TLMM 141），键盘重枚举 ~1–1.5s 后恢复；**不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器 |
-| 系统 | 充电 | ⚠️ | 5V 基础 + **PD 9V 快充 + bq2597x 双泵并联已打通**（电池侧 ~18–20W）；PPS 11V keep-alive 稳定可用（50–56% 电量 ~20.5W，比固定档 +8%），可选组件 `pps-charger/`；A 口 **QC2.0/3.0（`0018`）实测 ~20W**；66W 需原厂私有协议 |
+| 系统 | 充电 | ✅ | 5V / PD 9V / bq2597x 双泵（电池侧 ~18–20W）、PPS 11V（50–56% 电量 ~20.5W）、A 口 QC2.0/3.0（`0018`，~20W）均已打通；66W、5V 档 1.5A、温度限制见「硬件限制」 |
 | — | 5G 版本 | — | 本机为 WiFi 版（5G 变体不在本包测试范围；其余杂项硬件所有型号均无） |
 
 完整硬件基线见 [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md)。
@@ -309,20 +308,30 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 
 ---
 
-## 已知限制
+## 硬件限制（无法通过本包改变）
 
-- 传感器 PD 偶发静默卡死（约 **1/14** 次干净启动）：固件侧问题，干净重启恢复，非本包可修；
-- 原始陀螺/磁力计三轴/接近未暴露（libssc/udev 层待补）；
-- 相机：Hi556 景深无深度/彩色用户态；前后摄不能同时出流；前摄固定焦点；Flatpak/COSMIC 的 portal backend 限制；
-- pogo 键盘唤醒后可能 HID 假死：默认组件 `pogo/` 会在唤醒后 +3s 自动脉冲键盘 reset GPIO 恢复（每次唤醒重枚举 ~1–1.5s，3s 内打字可能丢键；长睡+Firefox 的 touch-fix 二次 freeze 场景未覆盖，见 `pogo/README.md`）；**不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器；
-- 指纹 TA 需自提；`libfprint-2-2` 升级会覆盖自编译库（建议 hold）；内核/固件升级后需按 `docs/UPGRADE-IMPACT-ALL.md` 重做；
-- sudo 指纹 PAM 属安全敏感配置（旧 `--pam` 栈，可选），安装前确保能用密码回退；
-- 手电筒 GNOME 扩展需注销/重新登录后生效（GNOME 46 不支持热加载新扩展）；
-- 拍照闪光灯（`flash_strobe`）不支持：内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`，相机软件无 flash 控件；
-- 充电：5V 基础 + PD 9V 快充 + bq2597x 双泵并联（低电量 ~18–20W）已打通；A 口 QC2.0/3.0（`0018`）实测 ~20W（VBUS 8.56V、电池侧 ~18.7W，`usb_type` 仍 DCP）；可选 PPS 服务用 11V keep-alive（~20.5W，+8%，温度 40°C 左右）；66W 需原厂私有协议（`docs/TODO.md` §1）；
-- Firefox 原生 Wayland **长睡唤醒后触屏失效**属上游 Firefox bug（mozilla 2032822 / 2026258），与本驱动包无关。
+- 前后摄不能同时出流：CAMSS/DTB 资源限制，一次只能一路；
+- 前摄 OV8856 固定焦点；
+- Hi556 是彩色 Bayer（Android 侧作 depth），本机只验证 RAW10 出流；
+- 充电：66W 需原厂 11V/6A 私有协议；5V 档保持 1.5A；SMB5 输入限流不可写、双泵发热，温度 ≥41.5°C 回退；
+- 传感器 PD 偶发静默卡死（约 **1/14** 次干净启动）：SLPI/PD 固件侧，干净重启恢复；
+- pogo 键盘唤醒后可能 HID 假死（键盘固件/USB）：默认 `pogo/` 在唤醒后 +3s 脉冲 reset GPIO 规避；每次重枚举 ~1–1.5s，3s 内打字可能丢键；
+- 加速度计固件 `mount_matrix` 全 0；本机方向由 `81-libssc` udev 规则提供（换机型/方向不对时改该矩阵）；
+- 指纹 TA 需从 Android 厂商数据自提；
+- 本机为 WiFi 版，无 5G。
 
-> 说明：keyd 的 SCHED_RR 依赖 `config-used` 的 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`（本包已包含）；Waydroid 容器/Android 镜像不随包，binderfs 只是内核前置；加速度计固件 `mount_matrix` 全 0，本机方向由 `81-libssc` udev 规则提供（换机型/方向不对时改该矩阵）。
+## 未完成 / 软件限制
+
+- Hi556 景深无深度/彩色用户态（RAW10 已出流；硬件为彩色 Bayer，见「硬件限制」）；
+- 原始陀螺/磁力计三轴/接近/SAR 未通过 libssc/udev 暴露（状态表 🚫）；
+- 拍照闪光灯 `flash_strobe` 未支持：内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`，相机软件无 flash 控件；
+- Flatpak/COSMIC 的 portal backend 限制（上游/第三方）；
+- 手电筒 GNOME 扩展需注销/重新登录后生效（GNOME 46 不支持热加载）；
+- Firefox 原生 Wayland 长睡唤醒后触屏失效（上游 bug，与本包无关）；
+- sudo 指纹 PAM 属安全敏感配置（旧 `--pam` 栈，可选），安装前确保密码回退；
+- `libfprint-2-2` 升级会覆盖自编译库（建议 hold）；内核/固件升级后按 `docs/UPGRADE-IMPACT-ALL.md` 重做。
+
+> 说明：keyd 的 SCHED_RR 依赖 `config-used` 的 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`（本包已包含）；Waydroid 容器/Android 镜像不随包，binderfs 只是内核前置。
 
 ---
 
