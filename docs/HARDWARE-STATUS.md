@@ -5,7 +5,7 @@
 - **内核**：`6.18.44-current-sm8250`，最新构建 #5（`SMP Mon Nov 30 09:45:02 CST 2026`；release 配置，**无** PM_DEBUG / DPM_WATCHDOG 等诊断项；含 0009 睡眠修复、0010–0018 充电/快充、`RT_GROUP_SCHED_DEFAULT_DISABLED=y`）
 - **包版本 / 更新日期**：**2026-11-30**（本文件按 2026-11-30 最新构建实测刷新）
 - **用途**：后续会话/安装/排查**以本文件为准**；历史里程碑见 [`HISTORY.md`](HISTORY.md)，未完成项见 [`TODO.md`](TODO.md)。
-- **判定标准**：✅ 已驱动且当前可用；⚠️ 部分驱动/有已知功能缺陷；❌ 有硬件但 Linux 未驱动；— 本机不存在。
+- **判定标准**：✅ 已驱动且当前可用；⚠️ 已驱动但受硬件/固件限制（见 §5）；🚫 软件未完成/未暴露（见 §6）；❌ 有硬件但 Linux 未驱动；— 本机不存在。
 
 ---
 
@@ -13,12 +13,13 @@
 
 | 类别 | 硬件 | 状态 |
 |---|---|---|
-| **相机** | 前 **OV8856 8MP**（固定焦点）+ 后 **OV13B10 13MP**（CN3927V VCM + EEPROM 24c64）+ 景深 **Hi556** | ⚠️ 前后摄全分辨率彩色拍照/录像已可用（前 3280×2464 / 后 4208×3120，GPU debayer + Venus HEVC/H.264 ~30fps；`/dev/video2`/`/dev/video20`；两个原生 PipeWire `media.role=Camera` 节点；portal/Snapshot 实测）；后摄 AF/AE/AWB；**Hi556 RAW10 2592×1944@~30fps 已验证**（checker test pattern，已并入单一联合 DTB）；Hi556 为彩色 Bayer（SGRBG10），Android 侧作 depth；仅验证 RAW10 出流，无 3A/彩色/深度用户态（暂不投入）；前后摄不能同时出流；前摄固定焦点 |
+| **相机** | 前 **OV8856 8MP**（固定焦点）+ 后 **OV13B10 13MP**（CN3927V VCM + EEPROM 24c64） | ✅ 前后摄全分辨率彩色拍照/录像已可用（前 3280×2464 / 后 4208×3120，GPU debayer + Venus HEVC/H.264 ~30fps；`/dev/video2`/`/dev/video20`；两个原生 PipeWire `media.role=Camera` 节点；portal/Snapshot 实测）；后摄 AF/AE/AWB；**硬件限制**（前后摄不能同时出流、前摄固定焦点）见 §5 |
+| 软件未完成 | **Hi556 景深** | 🚫 RAW10 2592×1944@~30fps 已验证（checker test pattern，已并入单一联合 DTB）；无深度/彩色用户态（硬件为彩色 Bayer/仅 RAW10，见 §5） |
 | 已驱动 | **GNSS（Airoha AG3335，QUP5 UART + PAIR 协议）** | ✅ 室外真实定位 mode=3、12 星、GGA quality=1；GeoClue2 + Pure Maps 3.5.1 已验证；按需启停（socket 触发/空闲停止；s2idle 后 cold start） |
 | 已驱动 | 传感器：加速度、环境光、旋转矢量方向、指南针 heading | ✅ |
-| 部分驱动 | 原始陀螺、原始磁力计三轴、接近/SAR | ⚠️ 用户态（libssc/udev）未暴露，非硬件驱动缺口 |
+| 软件未完成 | 原始陀螺、原始磁力计三轴、接近/SAR | 🚫 用户态（libssc/udev）未暴露，非硬件驱动缺口（见 §6） |
 | 已驱动 | 传感器启动：`PRE_DELAY=0`、`IIO_DELAY=8`，M2 可写 registry | ✅ 开机到传感器可用 **20.9 s**（改造前 79s）；PD registry 初始化 **8.2 s**；`iio-sensor-proxy` 单实例 NRestarts=0 |
-| 可靠性 | 干净启动成功率 | ⚠️ 约 **13/14**；偶发 SLPI/PD 静默卡死（固件侧，干净重启恢复） |
+| 硬件/固件限制 | 干净启动成功率 | ⚠️ 约 **13/14**；偶发 SLPI/PD 静默卡死（固件侧，干净重启恢复；见 §5） |
 | 已驱动 | **休眠/唤醒（s2idle）** | ✅ **睡眠死机已修复**（`kernel/patches/0009-fastrpc-listener-unfreezable.patch`）：20 次 s2idle 0 崩溃；唤醒后传感器 **3.3–6.0 s** 恢复 |
 | 已驱动（可配置） | 屏幕方向 / 平板模式 / 相机流重建 | ✅ `tablet_mode=on/off/auto`、`rebuild_mode=idle/live/off`；`elish-camera-ctl orientation` |
 | 已驱动 | 相机后端登录自启 | ✅ `elish-camera-autostart` + `/etc/xdg/autostart/elish-camera-autoserve.desktop` |
@@ -26,8 +27,8 @@
 | 已驱动 | 指纹 Goodix GF3626 | ✅ fprintd 录入/验证、GDM 解锁、sudo 认证（当前走 bioauth）、`fp-ta-watchdog` + resume 钩子（ensure-loader，不自动探测以免抢 GDM 解锁）恢复 TA；**联合 DTB 已为 TZ 划 32 MiB 专用 pool，TA 不再依赖全局 CMA**；自检 OK=19 / WARN=1 / FAIL=0 |
 | 已驱动 | 音频 | ✅（PA/WirePlumber 争用唯一 PCM 已修复：用户级 `51-disable-alsa.lua`；相机 PipeWire 不受影响） |
 | 已驱动 | 闪光灯 / 手电筒 | ✅ `white:flash`；开机误闪已修复（默认组件 `flash-led/`）；手电筒可选（`torch/`，默认不装） |
-| 已驱动 | 显示/触摸/笔/霍尔/电池充电/WiFi/BT/键鼠/Venus/GPU/UFS/PCIe/PMIC | ✅ 基础平台可用；充电：5V 基础 + **PD 9V + bq2597x 双泵（电池侧 ~18–20W）** + **PPS 11V keep-alive（~20.5W）** + **A 口 QC2.0/3.0（`0018`，~20W）**；高电量按分段曲线降档；27W/66W 原厂私有协议未接 |
-| 功能缺陷 | 睡眠唤醒后 pogo 键盘 HID 假死 | ✅ 已规避：默认组件 `pogo/` 在唤醒后 +3s 自动脉冲键盘 reset GPIO（TLMM 141）；每次唤醒键盘会重枚举 ~1–1.5s。**不要**再用 `authorized`/`USBDEVFS_RESET`/重绑控制器 |
+| 已驱动 | 显示/触摸/笔/霍尔/电池充电/WiFi/BT/键鼠/Venus/GPU/UFS/PCIe/PMIC | ✅ 基础平台可用；充电：5V 基础 + **PD 9V + bq2597x 双泵（电池侧 ~18–20W）** + **PPS 11V keep-alive（~20.5W）** + **A 口 QC2.0/3.0（`0018`，~20W）**；高电量按分段曲线降档；27W/66W 原厂私有协议未接（见 §5） |
+| 硬件/固件限制（已规避） | 睡眠唤醒后 pogo 键盘 HID 假死 | ✅ 已规避：默认组件 `pogo/` 在唤醒后 +3s 自动脉冲键盘 reset GPIO（TLMM 141）；每次唤醒键盘会重枚举 ~1–1.5s。**不要**再用 `authorized`/`USBDEVFS_RESET`/重绑控制器（见 §5） |
 | 本机不存在 | 5G 版本（本机 WiFi 版；5G 变体不在本包测试范围） | — |
 
 ---
@@ -40,13 +41,16 @@
 | 当前能力 | 前 3280×2464 / 后 4208×3120 全分辨率彩色拍照/录像；GPU debayer（FD650 EGL/GLES）+ Venus HEVC/H.264 硬编，实测约 30fps；虚拟相机 `/dev/video2`（前）/`/dev/video20`（后）标准 V4L2 NV12；两个原生 PipeWire `media.role=Camera` 节点（带 `api.libcamera.location`）；portal/Snapshot 实测；后摄软件 AF/AE/AWB |
 | 关键事实 | Bayer：前摄 **BGGR**、后摄 **GRBG**；前摄必须 `vertical_flip=0`（vflip=1 时 3280×2464 无帧）；Venus encoder/decoder 的 video 节点号不跨启动稳定，需按 sysfs 名发现 |
 | Hi556 景深 | media graph `hi556 21-0020` → CSIPHY0 → CSID0 → VFE0 RDI2；RAW10 2592×1944 SGRBG10 @ ~30fps，checker test pattern 通过；上电顺序 3 路供电 → MCLK → 最后释放 reset（与 OV 相反）；已合并进单一联合 DTB；**5MP 彩色 Bayer（SGRBG10 + RGB WB 增益），Android 侧作 depth；仅验证 RAW10 出流，无 3A/彩色/深度用户态（分辨率/用途不适合彩色，暂不投入）** |
-| 限制 | 前后摄不能同时出流（CAMSS/DTB 限制）；前摄固定焦点；Flatpak/COSMIC 的 portal backend 受限；拍照闪光 `flash_strobe` 不支持（内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`） |
+| 硬件限制 | 前后摄不能同时出流（CAMSS/DTB 限制）；前摄固定焦点；Hi556 彩色 Bayer/仅 RAW10 |
+| 软件限制 | Hi556 无深度/彩色用户态；Flatpak/COSMIC 的 portal backend 受限；拍照闪光 `flash_strobe` 不支持（内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`） |
 | 实现/文档 | `camera/elish-camera/`（源码 + `install.sh` + `verify.sh`）；架构/接口见 `camera/elish-camera/docs/` |
 | 备注 | VCM sysfs 需 video 组可写（`camera/99-elish-vcm.rules`）；闪光灯开机误闪修复见 `flash-led/`；通用手电筒见 `torch/`（默认不装） |
 
 ---
 
-## 2. 部分驱动 / 已知功能缺陷
+## 2. 软件未完成 / 已规避问题（详细）
+
+> 分类：§2.1 原始陀螺/磁力计/接近属软件未完成（见 §6）；§2.2 pogo 属硬件/固件侧（已规避，见 §5）；§2.3/§2.4 含上游软件与硬件噪音。
 
 ### 2.1 传感器：加速度/环境光/方向/指南针已可用；原始陀螺/磁力计/接近未暴露
 
@@ -145,7 +149,31 @@
 
 ---
 
-## 5. 如何复核（当前系统）
+## 5. 硬件限制（无法通过本包改变）
+
+- 前后摄不能同时出流：CAMSS/DTB 资源限制，一次只能一路；
+- 前摄 OV8856 固定焦点；
+- Hi556 是彩色 Bayer（Android 侧作 depth），本机只验证 RAW10 出流；
+- 充电：66W 需原厂 11V/6A 私有协议；5V 档保持 1.5A；SMB5 输入限流不可写、双泵发热，温度 ≥41.5°C 回退；
+- 传感器 PD 偶发静默卡死（约 **1/14** 次干净启动，SLPI/PD 固件侧，干净重启恢复）；
+- pogo 键盘唤醒后可能 HID 假死（键盘 MCU/USB 侧；默认 `pogo/` 在唤醒后 +3s 脉冲 reset GPIO 规避，残余 3s 内打字可能丢键）；
+- 加速度计固件 `mount_matrix` 全 0；本机方向由 `81-libssc` udev 规则提供（换机型/方向不对时改该矩阵）；
+- 指纹 TA 需从 Android 厂商数据自提；
+- 本机为 WiFi 版，无 5G（见 §4）。
+
+## 6. 软件限制 / 未完成
+
+- Hi556 景深无深度/彩色用户态（RAW10 已出流；硬件限制见 §5）；
+- 原始陀螺/磁力计三轴/接近/SAR 未通过 libssc/udev 暴露（§2.1）；
+- 拍照闪光灯 `flash_strobe` 未支持：内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`，相机软件无 flash 控件；
+- Flatpak/COSMIC 的 portal backend 受限（上游/第三方）；
+- 手电筒 GNOME 扩展需注销/重新登录后生效（GNOME 46 不支持热加载）；
+- GStreamer 的 `libgstva.so` 在 Ubuntu arm64 是空插件（软件生态问题）；
+- Firefox 原生 Wayland 长睡唤醒后触屏失效（上游 Firefox bug，与本包无关）；
+- sudo 指纹 PAM 属安全敏感配置（旧 `--pam` 栈，可选），安装前确保密码回退；
+- `libfprint-2-2` 升级会覆盖自编译库（建议 hold）；内核/固件升级后按 `docs/UPGRADE-IMPACT-ALL.md` 重做。
+
+## 7. 如何复核（当前系统）
 
 ```bash
 # 整机自检（含 DTB/传感器/GNSS/指纹/initramfs/相机）
@@ -194,7 +222,7 @@ gdbus call --system --dest net.hadess.SensorProxy --object-path /net/hadess/Sens
 
 ---
 
-## 6. 来源与更新约定
+## 8. 来源与更新约定
 
 - 本文件按 **2026-11-30 构建 #5（`SMP Mon Nov 30 09:45:02 CST 2026`）** 的本机实测刷新；历史里程碑见 [`HISTORY.md`](HISTORY.md)。
 - 安装后产物 sha256 以 `VERSIONS.md` 为准（fastrpc.ko / goodix_fp_spi.ko / 联合 DTB 等），本文不重复数字。
