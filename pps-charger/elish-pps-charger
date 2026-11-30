@@ -67,6 +67,17 @@ def psy_value(psy, name, default=None):
     return read(os.path.join(psy, name), default)
 
 
+def active_usb_type(raw):
+    """Return the bracketed active value, e.g. 'C [PD_PPS]' -> 'PD_PPS'.
+
+    The usb_type string lists every type the source supports; only the
+    bracketed one is currently active.  Checking the raw string for
+    'PD_PPS' therefore matches even a plain 5V/DCP charger.
+    """
+    m = re.search(r'\[([^\]]+)\]', raw or '')
+    return m.group(1) if m else ''
+
+
 def battery_soc():
     for b in BATS:
         v = read(os.path.join(b, 'capacity'))
@@ -160,6 +171,13 @@ class Charger:
     def activate(self, psy, band):
         self.psy = psy
         self.pps_max_ua = read_pps_max_ua()
+        if not self.pps_max_ua:
+            # No PPS APDO in Source_Capabilities: never poke the port,
+            # the write below would just fail with EOPNOTSUPP.
+            if time.time() - self.last_log > 60:
+                log('no PPS APDO in source capabilities, waiting')
+                self.last_log = time.time()
+            return False
         ua = self.band_ua(band)
         try:
             write(os.path.join(psy, 'online'), 2)
@@ -210,9 +228,10 @@ class Charger:
 
             online = psy_value(psy, 'online', '0')
             usb_type = psy_value(psy, 'usb_type', '')
+            active_type = active_usb_type(usb_type)
             attached = online in ('1', '2')
 
-            if not attached or 'PD_PPS' not in usb_type:
+            if not attached or active_type not in ('PD', 'PD_PPS'):
                 if self.pps:
                     log(f'PPS stop (online={online} type={usb_type})')
                 self.pps = False
