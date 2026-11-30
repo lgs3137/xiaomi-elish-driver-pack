@@ -314,7 +314,7 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 - 前摄 OV8856 固定焦点；
 - Hi556 是彩色 Bayer（Android 侧作 depth），本机只验证 RAW10 出流；
 - 充电：66W 需原厂 11V/6A 私有协议；5V 档保持 1.5A；SMB5 输入限流不可写、双泵发热，温度 ≥41.5°C 回退；
-- 传感器 PD 偶发静默卡死（约 **1/14** 次干净启动）：SLPI/PD 固件侧，干净重启恢复；
+- 传感器 PD 静默卡死：早期（~2026-11-21）约 1/14；2026-11-30 复核近期 5 次启动未再复现（本次 sensors OK），仍属 SLPI/PD 固件侧历史问题；
 - pogo 键盘唤醒后可能 HID 假死（键盘固件/USB）：默认 `pogo/` 在唤醒后 +3s 脉冲 reset GPIO 规避；每次重枚举 ~1–1.5s，3s 内打字可能丢键；
 - 加速度计固件 `mount_matrix` 全 0；本机方向由 `81-libssc` udev 规则提供（换机型/方向不对时改该矩阵）；
 - 指纹 TA 需从 Android 厂商数据自提；

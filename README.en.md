@@ -329,7 +329,7 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 - Front OV8856 has fixed focus;
 - Hi556 is a colour Bayer sensor (Android uses it as depth); only RAW10 streaming was verified on this unit;
 - Charging: 66 W needs the vendor 11 V/6 A proprietary protocol; 5 V stays at 1.5 A; the SMB5 input limit is not writable and the pumps heat, so it falls back at ≥41.5 °C;
-- Sensor PD occasionally hangs silently (~1/14 clean boots): SLPI/PD firmware side, a clean reboot recovers;
+- Sensor PD silent hang: early data (~2026-11-21) showed ~1/14; not reproduced in the 5 boots since 2026-11-26 (this boot: sensors OK as of 2026-11-30), still a historical SLPI/PD firmware issue;
 - Pogo keyboard may HID-hang after resume (keyboard firmware/USB): the default `pogo/` hook pulses the reset GPIO 3 s after wake; re-enumeration takes ~1–1.5 s, keys typed within 3 s may be lost;
 - Accelerometer firmware mount matrix is all-zero; the `81-libssc` udev rule supplies the matrix on this unit (adjust for other models);
 - Fingerprint TA must be extracted from Android vendor data;
