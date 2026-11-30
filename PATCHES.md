@@ -25,9 +25,12 @@
 | `kernel/config-used-6.18.44` | 实际编译配置（TEE/QSEECOM/MDT/BTF/FASTRPC 等） | 内核 `.config` |
 | `kernel/ARMBIAN-BASELINE.md` | 如何获取 Armbian sm8250 基线 | — |
 
-权威完整系列为 `kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件：驱动、Kconfig/Makefile、
-`qcom_scm.c`/`mdt_loader.c`、3 个头文件、Documentation/MAINTAINERS）。从零重建时优先应用此补丁；
-包内同时提供逐文件副本。
+系列记录：`kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件：驱动、Kconfig/Makefile、
+`qcom_scm.c`/`mdt_loader.c`、3 个头文件、Documentation/MAINTAINERS）。**2026-11-30 审计**：
+`build-and-install.sh` 实际复制的是包内逐文件副本（`kernel/qseecom/`、`kernel/qcom_scm.c`、
+`kernel/mdt_loader.c`、3 个头文件），这些副本比系列新（含 11-27 指纹修复），
+`core.c`/`qcom_scm.c`/`mdt_loader.c` 与系列快照存在差异。系列用于审阅/回溯；从零重建以副本 +
+`kernel/INTEGRATION.md` 为准，或据此重新生成系列。
 
 ### 3. LPASS pinctrl（`kernel/patches/0002-pinctrl-lpass-lpi-defer-on-clock-timeout.patch`）
 

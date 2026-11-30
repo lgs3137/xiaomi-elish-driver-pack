@@ -48,7 +48,7 @@
 | `CHARGER-RESUME.md` | SMB5 Type-C legacy/suspend 充电卡死修复与验证 |
 | `include/` | 指纹驱动必需的 3 个内核头文件（qcom_scm.h / mdt_loader.h / tee.h） |
 | `INTEGRATION.md` | 头文件与 drivers/tee Kconfig/Makefile 集成步骤（从零构建必需） |
-| `patches/fingerprint/qseecom-tee-series.patch` | **权威完整 QSEECOM 系列补丁**（14 文件，含 docs/Kconfig/Makefile/头文件） |
+| `patches/fingerprint/qseecom-tee-series.patch` | 14 文件 QSEECOM 系列记录（含 docs/Kconfig/Makefile/头文件）；构建用包内副本（`kernel/qseecom/` 等，可能更新），见 `PATCHES.md` §2 |
 | `boot/` | 系统 `zz-update-abl-kernel` 副本（参考）；统一用 `update-boot-image.sh` |
 | `integration/` | DTS vmids 片段（完整基线重建参考） |
 | `initramfs/` | 修复版 initramfs hook（防止 SLPI 固件被打进 initramfs）+ 安装脚本 |

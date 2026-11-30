@@ -51,7 +51,7 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `config-used-6.18.44` / `kernel.release` | 内核配置/版本（含 `CONFIG_ANDROID_BINDERFS=y`、`CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`；后者恢复 cgroup v2 下 root/keyd 的 SCHED_RR；见 `kernel/README.md`） |
 | `ARMBIAN-BASELINE.md` | Armbian sm8250 基线获取说明（不随包补丁集） |
 | `patches/0001-fastrpc-…patch`、`fastrpc.c.modified` | 传感器 fastrpc 补丁/完整文件 |
-| `patches/fingerprint/` | 指纹内核补丁：**qseecom-tee-series.patch（14 文件权威系列）** + fp-spi ×4 + scm-qseecom 分片 |
+| `patches/fingerprint/` | 指纹内核补丁记录：qseecom-tee-series.patch（14 文件）+ fp-spi ×4 + scm-qseecom 分片；构建用 `kernel/qseecom/` 等副本（可能更新） |
 | `patches/0002-pinctrl-lpass-lpi-defer-on-clock-timeout.patch`、`PINCTRL-LPASS.md` | LPASS pinctrl defer（pogo 键盘/USB，独立问题） |
 | `patches/0003-qcom-mdt-loader-user-selectable.patch` | QCOM_MDT_LOADER 用户可选（TEE_QSEECOM 依赖） |
 | `patches/0004-smb5-typec-legacy-reset-resume.patch`、`CHARGER-RESUME.md` | SMB5 suspend/resume 后 Type-C legacy/100mA 卡死修复 + 验证记录 |
