@@ -11,7 +11,7 @@
 
 > 基线：Linux **6.18.44** + Armbian sm8250 补丁（获取方式见 `ARMBIAN-BASELINE.md`）+ 指纹内核文件 +
 > 传感器/相机/充电补丁。目标内核版本必须仍是 `6.18.44-current-sm8250`（ABI/模块依赖）。
-> 当前已部署 release 构建 **#22**（2026-11-22，release 配置，无 PM_DEBUG / DPM_WATCHDOG 等诊断项；含 0009 睡眠修复、0010–0013 PD 快充/分段充电、0014–0015 bq2597x 并联泵、0016 满电状态修复、0017 唤醒后电源键抑制、0018 A 口 QC、0019 高电量 FCC 修复、0020 bq2597x 泵 VBUS 门控）。
+> 当前已部署 release 构建 **#22**（2026-11-22，release 配置，无 PM_DEBUG / DPM_WATCHDOG 等诊断项；含 0009 睡眠修复、0010–0013 PD 快充/分段充电、0014–0015 bq2597x 并联泵、0016 满电状态修复、0017 唤醒后电源键抑制、0018 A 口 QC、0019 高电量 FCC 修复、0020 bq2597x 泵 VBUS 门控、0021 SMB5 QC 9V 允许）。
 
 ## 文件
 
@@ -43,6 +43,7 @@
 | `patches/0018-smb5-hvdcp-apsd-retry.patch` | A 口 QC2.0/3.0：在 `USBIN_OPTIONS_1_CFG` 打开 `HVDCP_EN`/`HVDCP_AUTONOMOUS_MODE_EN`/`HVDCP_NO_AUTH_QC3`；APSD 重试改为 6×200ms、rerun 2s、`Apsd not ready` 降为 debug，APSD 成功后补一次 `fcc_work`。实测倍思 A 口 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
 | `patches/0019-charger-soc-band-wins-over-vbat-high.patch` | 高电量不再被 `vbat-high` 对半降到 500mA：SoC 已知时以 `soc-step` 曲线为准（90–93% 维持 1.5A），只有 SoC 读不到时才用 `vbat-high` 兜底；修复 QC 充电 >90% 时电池反而放电 |
 | `patches/0020-bq2597x-gate-pump-on-vbus.patch` | bq2597x 是 2:1 电荷泵，5V VBUS 时输出仅约 2.5V，不能给 4.3–4.5V 电池充电；现在只在 VBUS ≥6.5V 时启用，5V 交给 SMB5 主充，避免泵把输入拖到 ~1.5W |
+| `patches/0021-smb5-allow-qc-9v-adapter.patch` | `USBIN_ADAPTER_ALLOW_CFG` 原来从未写入，PMIC 默认只允许 5V；HVDCP 因此无法向 QC 头请求 9V。现设为 `5V_OR_9V_TO_12V`（7），让 A 口 QC 在 5V 之外能真正升到 9V |
 | `build-and-install.sh` | 一键：应用补丁/配置/编译/模块/DTB/initramfs hook/启动槽（调用 `update-boot-image.sh`） |
 | `update-boot-image.sh` | 推荐：预检 DTB/initramfs + 备份目标 Linux 启动槽 + 重建 + 回读校验（自动检测） |
 | `compat-check.sh` | 升级前只读兼容性检查：补丁 dry-run + 整文件副本 diff + 关键符号/DTS 检查 |
@@ -96,6 +97,7 @@ patch -p1 < <本包>/kernel/patches/0017-pwrkey-post-resume-grace.patch
 patch -p1 < <本包>/kernel/patches/0018-smb5-hvdcp-apsd-retry.patch
 patch -p1 < <本包>/kernel/patches/0019-charger-soc-band-wins-over-vbat-high.patch
 patch -p1 < <本包>/kernel/patches/0020-bq2597x-gate-pump-on-vbus.patch
+patch -p1 < <本包>/kernel/patches/0021-smb5-allow-qc-9v-adapter.patch
 # 补丁状态判定（增量树常见“上下文漂移”）：正向 dry-run → 反向 dry-run → 新增行内容命中（≥70%）。
 # 0010/0011/0014 在已演进的树里正反向都失败，但内容已并入，会显示“已应用（上下文漂移）”。
 # 3) 让 QCOM_MDT_LOADER 用户可选（若树内 Kconfig 仍是裸 tristate）
