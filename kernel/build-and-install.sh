@@ -124,6 +124,7 @@ apply_kpatch "$P/0016-bq27xxx-discharging-status.patch"
 apply_kpatch "$P/0017-pwrkey-post-resume-grace.patch"
 apply_kpatch "$P/0018-smb5-hvdcp-apsd-retry.patch"
 apply_kpatch "$P/0019-charger-soc-band-wins-over-vbat-high.patch"
+apply_kpatch "$P/0020-bq2597x-gate-pump-on-vbus.patch"
 apply_kpatch "$TAGK/patches/fingerprint/qseecom-pool-compact-retry.patch"
 
 step "3) 确保 q6v5_pas auto_boot=true（SLPI 开机不抢先启动）"
