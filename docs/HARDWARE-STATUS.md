@@ -194,6 +194,7 @@ dmesg | grep -iE 'fast-charge current|charge soc-step|charge vbat-high'   # 6A �
 # 0019 后 SoC 已知时，90% 不应再出现 charge vbat-high 降到 500mA；该兜底只在 SoC 读不到时使用
 # 0020 后 5V VBUS 下 bq2597x 泵应关闭（dmesg 可见 pump off: VBUS ...）；QC 9V 才启用
 # 0021 后 QC 头应能升到 ~8.5–9V；若仍是 4.5–5V，检查充电器/线材是否支持 QC 或 D+/D- 是否连通
+# 0022 后 ≥90% 应出现 high SoC: QC HVDCP off, legacy 5V charging，随后电池电流转正
 cat /sys/class/power_supply/pm8150b-charger/{voltage_now,current_max,usb_type}
 cat /sys/class/power_supply/bq27z561-0/current_now   # PD 9V/PPS 11V 时每 gauge ~1.8–2.0A（合计 ~3.8A）；A 口 QC 时每 gauge ~2.0A（合计 ~4.2A，输入 ~20W）
 cat /sys/class/power_supply/bq2597x-master/present   # 1 = 电荷泵已接（0014 修复后）

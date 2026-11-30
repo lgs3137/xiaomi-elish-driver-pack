@@ -14,7 +14,7 @@
 #  - 请求电流 = min(源 PPS 上限, POWER_CAP) 再按温度分档（100% / 75% / 55%）；
 #    11V 下 band0/band1/band2 约为 4.5A/3.35A/2.5A（约 49.5W/37W/27W 输入）；
 #  - 每 KEEPALIVE_SEC 秒重发当前请求 + 重设 ICL；
-#  - 温度 >= TEMP_ABORT 或电量 >= SOC_MAX(88%) 退回 9V 固定档，交给 SMB5 涓流充到 100%；
+#  - 90% 以上保持 PPS 高压但把电流降到 1A；97% 后才退回固定档；
 #  - PPS 掉线自动检测/退避重试；服务停止时退回固定档。
 
 import glob
@@ -30,7 +30,9 @@ ICL_PATH = '/sys/class/power_supply/pm8150b-charger/current_max'
 SMB_STATUS = '/sys/class/power_supply/pm8150b-charger/status'
 
 PPS_VOLTAGE_UV = 11_000_000
-SOC_MAX = 88          # 90% 左右必须退出高压快充，交给 SMB5 涓流/分段充到 100%
+SOC_MAX = 97          # keep PPS/9V until 97%; don't drop to 5V at 90%
+HIGH_SOC = 90         # above this, cap PPS current instead of exiting
+HIGH_SOC_UA = 1_000_000
 TEMP_ABORT = 415          # 0.1C
 TEMP_BAND1 = 390
 TEMP_BAND2 = 405
@@ -38,6 +40,7 @@ LOOP_SEC = 2
 HOLD_SEC = 12
 KEEPALIVE_SEC = 8         # 必须 < 充电头 ~13s 看门狗
 POWER_CAP_UA = 4_500_000  # 安全上限：9V*4.5A = 40.5W 输入
+PPS_FALLBACK_UA = 1_000_000  # TCPM log lacks the APDO line: still try 1A PPS
 ICL_UA = 3_000_000        # 每次刷新后重设 SMB5 输入限流
 
 
@@ -68,13 +71,19 @@ def psy_value(psy, name, default=None):
 
 
 def active_usb_type(raw):
-    """Return the bracketed active value, e.g. 'C [PD_PPS]' -> 'PD_PPS'.
+    """Return the active PD type from tcpm's usb_type string.
 
-    The usb_type string lists every type the source supports; only the
-    bracketed one is currently active.  Checking the raw string for
-    'PD_PPS' therefore matches even a plain 5V/DCP charger.
+    On this kernel the string is e.g. "[C] PD PD_PPS": the bracketed value
+    is the connector type (C), not the active power type.  The old code
+    returned "C" and the service therefore never activated PPS, leaving a
+    PD charger at its 5V fixed PDO.  Detect PD_PPS/PD explicitly.
     """
-    m = re.search(r'\[([^\]]+)\]', raw or '')
+    raw = raw or ''
+    if 'PD_PPS' in raw:
+        return 'PD_PPS'
+    if 'PD' in raw:
+        return 'PD'
+    m = re.search(r'\[([^\]]+)\]', raw)
     return m.group(1) if m else ''
 
 
@@ -138,7 +147,12 @@ class Charger:
 
     def band_ua(self, band):
         max_ua = min(self.pps_max_ua or POWER_CAP_UA, POWER_CAP_UA)
-        return int(max_ua * (1.0, 0.75, 0.55)[band])
+        ua = int(max_ua * (1.0, 0.75, 0.55)[band])
+        # Above 90% keep the high-voltage contract but reduce current; the old
+        # SOC_MAX=88 exit fell back to a 5V fixed PDO and could not charge.
+        if battery_soc() >= HIGH_SOC:
+            ua = min(ua, HIGH_SOC_UA)
+        return ua
 
     def set_icl(self):
         try:
@@ -172,12 +186,12 @@ class Charger:
         self.psy = psy
         self.pps_max_ua = read_pps_max_ua()
         if not self.pps_max_ua:
-            # No PPS APDO in Source_Capabilities: never poke the port,
-            # the write below would just fail with EOPNOTSUPP.
-            if time.time() - self.last_log > 60:
-                log('no PPS APDO in source capabilities, waiting')
-                self.last_log = time.time()
-            return False
+            # The TCPM debugfs log is not guaranteed to contain the PPS APDO
+            # line (it may have been truncated).  usb_type already reports
+            # PD_PPS, so try a conservative 1A PPS contract instead of
+            # silently staying at the 5V fixed PDO.
+            self.pps_max_ua = PPS_FALLBACK_UA
+            log('no PPS APDO in log; trying conservative 1A PPS')
         ua = self.band_ua(band)
         try:
             write(os.path.join(psy, 'online'), 2)
@@ -248,12 +262,13 @@ class Charger:
             # （典型在 ~90%）。此时必须退出 PPS 高压快充，交给 SMB5 涓流/分段曲线充到 100%。
             smb_status = read(SMB_STATUS, '') or ''
 
-            if soc >= SOC_MAX or temp >= TEMP_ABORT or smb_status == 'Full':
+            if soc >= SOC_MAX or temp >= TEMP_ABORT or \
+               (smb_status == 'Full' and soc >= 95):
                 if self.pps:
                     self.revert(psy, f'soc={soc}% temp={temp} smb={smb_status}')
                 if temp >= TEMP_ABORT:
                     self.cooldown = True
-                if smb_status == 'Full':
+                if smb_status == 'Full' and soc >= 95:
                     # 先保持慢充一段时间，避免 Full 抖动导致 PPS 反复进出
                     self.retry_at = time.time() + 60
                 time.sleep(LOOP_SEC)
