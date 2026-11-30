@@ -85,9 +85,34 @@ def cold_boot_state():
     return want != "detached"
 
 
+def physical_keyboard_present():
+    """Cold-boot hint: the pogo keyboard's USB evdev node exists iff attached.
+
+    GPIO83 only pulses on plug/unplug and reads 0 right after cold boot, so a
+    fixed COLD_BOOT_STATE guess can flip the tablet mode once at boot (tablet
+    -> laptop after the first key press).  The evdev node is a reliable
+    "attached" signal; fall back to COLD_BOOT_STATE only when it is absent.
+    """
+    for p in glob.glob("/dev/input/event*"):
+        try:
+            fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+            name = evdev_name(fd)
+            os.close(fd)
+        except OSError:
+            continue
+        if "Xiaomi Pad Keyboard" in name:
+            return True
+    return False
+
+
 def initial_state():
-    """冷启动按 COLD_BOOT_STATE（默认 attached）；运行中重启沿用持久化状态。"""
+    """Cold boot: prefer the actual USB keyboard node, then COLD_BOOT_STATE.
+
+    Runtime service restarts keep the persisted state.
+    """
     if boot_uptime() < 180:
+        if physical_keyboard_present():
+            return True
         return cold_boot_state()
     return load_state()
 

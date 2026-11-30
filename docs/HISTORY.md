@@ -104,9 +104,10 @@
 - **唤醒时钟差识别**：`suspend_stats` 在唤醒后半段才更新，第一个唤醒脉冲会漏网；改用
   wall/monotonic 时钟差（挂起时 monotonic 停走）在事件处理前识别唤醒并忽略脉冲，
   实测唤醒不再误翻 `SW_TABLET_MODE`。
-- **冷启动默认**：保持“未连接”(0)（`/etc/default/elish-keyboard-detect`
-  `COLD_BOOT_STATE=detached|attached`）；未连接→已连接只需按一下键盘，反向在没有键盘时很难操作，
-  所以默认选 detached。开机 10 秒内忽略 USB 重枚举脉冲，避免幻影设备误翻状态。
+- **冷启动默认**：优先按 pogo 键盘的 USB evdev 节点判断（`Xiaomi Pad Keyboard` 存在=接着，
+  开机直接保持笔记本模式，不再先闪一下平板模式/自动旋转）；节点不存在时才用
+  `/etc/default/elish-keyboard-detect` 的 `COLD_BOOT_STATE=detached|attached` 兜底。
+  开机 10 秒内忽略 USB 重枚举脉冲，避免幻影设备误翻状态。
 - **打包**：新增 `utils/waydroid/` 子包（watcher + systemd + install/uninstall/verify + README）；
   watcher 优化为空闲只读 evdev、仅状态变化时调 `waydroid shell`（实测 CPU 931ms/10s → 1ms/10s）。
 
