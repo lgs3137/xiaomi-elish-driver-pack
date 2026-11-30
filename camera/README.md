@@ -6,7 +6,7 @@
 > [`elish-camera/docs/architecture.md`](elish-camera/docs/architecture.md)，
 > 第三方 App 接口见 [`elish-camera/docs/interface.md`](elish-camera/docs/interface.md)。
 
-## 当前状态（2026-11-21 实机验收）
+## 当前状态（2026-11-30 复核；实机验收数据 2026-11-21）
 
 | 能力 | 状态 |
 |---|---|
