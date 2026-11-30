@@ -85,34 +85,9 @@ def cold_boot_state():
     return want != "detached"
 
 
-def physical_keyboard_present():
-    """Cold-boot hint: the pogo keyboard's USB evdev node exists iff attached.
-
-    GPIO83 only pulses on plug/unplug and reads 0 right after cold boot, so a
-    fixed COLD_BOOT_STATE guess can flip the tablet mode once at boot (tablet
-    -> laptop after the first key press).  The evdev node is a reliable
-    "attached" signal; fall back to COLD_BOOT_STATE only when it is absent.
-    """
-    for p in glob.glob("/dev/input/event*"):
-        try:
-            fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
-            name = evdev_name(fd)
-            os.close(fd)
-        except OSError:
-            continue
-        if "Xiaomi Pad Keyboard" in name:
-            return True
-    return False
-
-
 def initial_state():
-    """Cold boot: prefer the actual USB keyboard node, then COLD_BOOT_STATE.
-
-    Runtime service restarts keep the persisted state.
-    """
+    """Cold boot: internal guess only (not published); runtime restarts keep persisted state."""
     if boot_uptime() < 180:
-        if physical_keyboard_present():
-            return True
         return cold_boot_state()
     return load_state()
 
@@ -179,7 +154,10 @@ def keyboard_nodes():
 
 def main():
     if "--status" in sys.argv:
-        print("1" if load_state() else "0")
+        try:
+            print(open(RUN).read().strip() or "?")
+        except OSError:
+            print("?")
         return 0
     if "--set" in sys.argv:
         v = sys.argv[sys.argv.index("--set") + 1] != "0"
@@ -188,7 +166,12 @@ def main():
         return 0
 
     state = initial_state()
-    write_state(state)
+    if boot_uptime() >= 180:
+        write_state(state)
+    # Cold boot: intentionally leave /run/elish-keyboard-present absent so
+    # tablet-mode-switch (auto) falls back to the hall/cover switch instead of
+    # publishing the COLD_BOOT_STATE guess.  The first GPIO83 pulse or key
+    # press publishes the real state.
     unexport()
     chip = find_chip()
     if not chip:
@@ -253,8 +236,8 @@ def main():
                 os.close(fd)
             except OSError:
                 pass
-    log(f"watching {chip} line {LINE}, initial keyboard_present={int(state)} "
-        f"({'cold boot' if boot_uptime() < 180 else 'persist'})")
+    mode = "cold boot: unpublished, switch uses hall" if boot_uptime() < 180 else "persist"
+    log(f"watching {chip} line {LINE}, initial keyboard_present={int(state)} ({mode})")
 
     while True:
         for key, _ in sel.select(timeout=1.0):

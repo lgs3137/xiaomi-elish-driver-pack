@@ -29,10 +29,11 @@
 `elish-keyboard-detect` 用 `gpiomon` 捕获脉冲并翻转状态，结果写到
 `/run/elish-keyboard-present`（键盘在=1，拔出=0），状态持久化在 `/var/lib/elish-keyboard-present`。
 
-- **初始状态**：冷启动优先按 pogo 键盘的 USB evdev 节点判断（`Xiaomi Pad Keyboard` 存在=接着），
-  直接保持笔记本模式，避免开机先闪一下平板模式/自动旋转；节点不存在时才用
-  `/etc/default/elish-keyboard-detect` 的 `COLD_BOOT_STATE=detached|attached` 兜底。
-  运行中重启服务沿用 `/var/lib/elish-keyboard-present`。
+- **初始状态**：冷启动（uptime<180s）检测器**不发布** `COLD_BOOT_STATE` 猜测，
+  `/run/elish-keyboard-present` 保持不存在；`tablet-mode-switch` 的 `auto` 模式此时
+  回退到霍尔/盖子开关，避免先闪一下平板模式。第一次 GPIO83 脉冲或键盘按键后才发布
+  真实状态；运行中重启服务沿用 `/var/lib/elish-keyboard-present`。
+  `COLD_BOOT_STATE` 只决定检测器内部初始方向（第一个脉冲的翻转方向）。
   开机前 10 秒忽略 USB 重枚举脉冲（避免幻影设备误翻状态）。
   本机实测 USB 始终枚举、GPIO83 电平恒高、霍尔不随拔插变化，没有绝对电平信号（厂商驱动也只是
   IRQ 翻转，见 `docs/HISTORY.md`）；

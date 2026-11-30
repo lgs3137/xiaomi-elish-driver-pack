@@ -4,6 +4,32 @@
 > 当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为准，未完成项见 [`TODO.md`](TODO.md)；
 > 安装/校验/协议细节见各子包文档。文中日期为事件发生时间。
 
+## 2026-11-30 — A 口 QC 20W、RT 组调度/keyd、控制台静音与启动方向修复
+
+- **A 口充电头 20W（QC）**：`0018-smb5-hvdcp-apsd-retry.patch` 在
+  `USBIN_OPTIONS_1_CFG` 打开 `HVDCP_EN | HVDCP_AUTONOMOUS_MODE_EN | HVDCP_NO_AUTH_QC3`，
+  PMIC 会主动和 QC2.0/3.0 头做 D+/D- 握手。倍思 BS-QC3CN001 实测 VBUS 8.56V、
+  电池侧 ~18.7W（输入 ~20W），`Apsd not ready` 0 次。`usb_type` 仍显示 DCP、
+  `tcpm-source-psy` 仍 5V 是正常的（QC 不经过 TCPM）。
+- **RT 组调度 / keyd**：`config-used-6.18.44` 增加
+  `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`。此前 cgroup v2 下 service cgroup 没有
+  RT 带宽，root 的 `sched_setscheduler(SCHED_RR)` 也 EPERM，keyd 2.6.0 启动即
+  `exit(255)`。关闭 RT 组调度后 keyd 与 rtkit 音频恢复；代价是失去 per-cgroup RT 配额，
+  全局仍有 `sched_rt_runtime_us=950000` 限流，必要时可用 `rt_group_sched=1` 重新启用。
+- **控制台静音**：`install/quiet-console.sh` 不再整行覆盖 `extraargs`，只追加
+  `loglevel=3 vt.global_cursor_default=0`；`--rollback` 只删这两项，保留 board/用户参数。
+- **pps-charger**：只认当前生效的 `[PD]`/`[PD_PPS]` 且源确实带 PPS APDO 时才升级/保活；
+  A 口 DCP 不再被反复写 `online=2`，`EOPNOTSUPP` 刷屏消失。
+- **开机方向**：`elish-keyboard-detect` 冷启动（uptime<180s）**不发布**
+  `COLD_BOOT_STATE` 猜测（`/run/elish-keyboard-present` 不存在），
+  `elish-tablet-mode-switch` 的 `auto` 模式回退到霍尔/盖子开关；第一次 GPIO83 脉冲或
+  键盘按键后才发布真实状态。修复“键盘接着开机却先闪平板模式、按第一下键再转回”的方向
+  跳动。注意：USB `Xiaomi Pad Keyboard` 节点即使没接键盘也存在，不能拿它当插入判据。
+  `elish-tablet-mode-switch` 的 15s grace 是按 **boot uptime** 算的，图形目标启动时
+  早已超过 15s，防不住这次抖动；真正的修复是冷启动不发布猜测。
+- **已知限制**：SSC 加速度计 `mount_matrix` 仍全 0，iio-sensor-proxy 回退 identity；
+  平板模式下自动旋转方向可能不对，与本次“翻一下”无关，待 SLPI/registry 侧修。
+
 ## 2026-11-27 — sudo 指纹“不可用”根因修复 + bioauth 交互优化
 
 - **根因**：`goodixqsee` 在 mismatch/质量错误后只把 `armed` 清掉，既不发
@@ -99,8 +125,10 @@
   `ENODEV`（重枚举）不再崩溃。实测唤醒后屏幕方向稳定。
 - **注意**：拔着键盘唤醒**同样**有重枚举脉冲（幻影 USB 设备每次唤醒都会重枚举），因此该脉冲
   **不能**作为“唤醒后键盘是否接着”的判据。
-- **开机方向抖动**：`tablet_mode_switch` 在开机前 15 秒强制保持笔记本模式（不置
-  `SW_TABLET_MODE=1`），避免加速计/iio-sensor-proxy 初始化期间自动旋转乱转；15 秒后按实际状态发布。
+- **开机方向抖动（2026-11-30 修正）**：`tablet_mode_switch` 的 15 秒 grace 是按 boot
+  uptime 算的，图形目标启动时通常已超过 15 秒，实际防不住首次抖动；现在由
+  `elish-keyboard-detect` 冷启动不发布猜测、`auto` 模式回退霍尔开关解决
+  （见 2026-11-30 条目）。
 - **唤醒时钟差识别**：`suspend_stats` 在唤醒后半段才更新，第一个唤醒脉冲会漏网；改用
   wall/monotonic 时钟差（挂起时 monotonic 停走）在事件处理前识别唤醒并忽略脉冲，
   实测唤醒不再误翻 `SW_TABLET_MODE`。
