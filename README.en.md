@@ -66,11 +66,12 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | Kernel | fastrpc SDSP VMID / sensors-PD, QSEECOM/TEE, mdt_loader, qcom_scm, goodix_fp_spi | ✅ | Fingerprint/sensor kernel layer |
 | Kernel | LPASS pinctrl clock-timeout defer (pogo keyboard/USB random failures) | ✅ | Stand-alone patch `kernel/patches/0002-…` |
 | Kernel | SMB5 Type-C legacy/100 mA resume hang | ✅ | Verified with 3 suspend/resume cycles with charger attached |
+| Kernel | SMB5 HVDCP/QC (`0018`, A-port QC2.0/3.0) | ✅ | Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
 | Kernel | Android container prerequisite (binderfs, 2026-11-24) | ⚠️ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated on-device; see `kernel/README.md` ("Waydroid") |
 | System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ⚠️ | Platform baseline; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
 | System | Screen orientation / tablet mode / auto-rotate configuration | ⚠️ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover |
 | System | Pogo keyboard after suspend/resume | ✅ | HID-hang workaround (default `pogo/` component): every wake pulses the keyboard reset GPIO (TLMM 141) 3 s after resume; keyboard re-enumerates in ~1–1.5 s. **Do not** use `authorized`/`USBDEVFS_RESET`/controller rebind |
-| System | Charging | ⚠️ | 5 V baseline + **PD 9 V fast charge + bq2597x dual charge pumps working** (~18–20 W at the battery); PPS 11 V with keep-alive works reliably (~20.5 W at 50–56 %, +8 % over fixed) via the optional `pps-charger/` service; 66 W would need the vendor proprietary protocol |
+| System | Charging | ⚠️ | 5 V baseline + **PD 9 V fast charge + bq2597x dual charge pumps working** (~18–20 W at the battery); PPS 11 V with keep-alive works reliably (~20.5 W at 50–56 %, +8 % over fixed) via the optional `pps-charger/` service; **A-port QC2.0/3.0 (`0018`) measured ~20 W** (VBUS 8.56 V, ~18.7 W at the battery); 66 W would need the vendor proprietary protocol |
 | — | 5G variant | — | This unit is Wi-Fi only (5G variant is outside this package's test scope; other misc hardware is absent on all variants) |
 
 The authoritative hardware baseline is [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md).
@@ -169,7 +170,8 @@ clean boot; sleep tests include 10-hour-class sleeps.
 | Step charging (`0011–0013`) | 6 A below 70 %, 4 A 70–80 %, 2.5 A 80–88 %, 1.5 A 88–93 %, 1 A 93–97 %, 0.5 A ≥97 %; **premature Full fixed** (keeps charging at 89–92 % instead of stopping at 83 %) |
 | 5 V mode | keeps the conservative 1.5 A; restored on unplug |
 | bq2597x dual pumps (`0014–0015`) | probe/notifier fix makes master/slave **present=1** and they charge in parallel at 9 V; battery **~18–20 W** at low SoC; pumps are disabled when SoC ≥96 % to avoid overcharge |
-| PPS keep-alive (`pps-charger/`, optional) | PPS APDO added to the sink caps (DTB `d7840b30…`); the local charger has a **~13 s PPS watchdog** and sends a hard reset unless the request is refreshed, so the service re-sends it every **8 s** (11 V held 2 min without a reset); ~20.5 W at the battery at 50–56 % (fixed 9 V ≈ 18.9 W, +8 %), short test 11 V/4 A reached 23.5 W+; reverts to 9 V at ≥41.5 °C |
+| PPS keep-alive (`pps-charger/`, optional) | PPS APDO added to the sink caps (DTB `6d1cb494…`); the local charger has a **~13 s PPS watchdog** and sends a hard reset unless the request is refreshed, so the service re-sends it every **8 s** (11 V held 2 min without a reset); ~20.5 W at the battery at 50–56 % (fixed 9 V ≈ 18.9 W, +8 %), short test 11 V/4 A reached 23.5 W+; reverts to 9 V at ≥41.5 °C |
+| A-port QC2.0/3.0 (`0018`, 2026-11-30) | `USBIN_OPTIONS_1_CFG` enables HVDCP/HVDCP autonomous/no-auth QC3; Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
 | Remaining | 66 W would need the vendor 11 V/6 A proprietary handshake + pump coordination; JEITA current limiting (`docs/TODO.md` §1) |
 
 ### Combined self-check (`install/check-all.sh`, 2026-11-21)
@@ -342,7 +344,9 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 - Android container (Waydroid): the kernel enables binderfs (2026-11-24), but the Waydroid container and
   Android images are **not shipped and not validated**; with binderfs enabled the kernel no longer creates
   static `/dev/binder*` nodes (Waydroid mounts binderfs itself);
-- Charging: 5 V baseline + PD 9 V fast charge + bq2597x dual pumps (~18–20 W at low SoC); optional `pps-charger/` 11 V keep-alive reaches ~20.5 W (exits at 88 %/premature Full for trickle to 100 %); 66 W still needs the vendor proprietary protocol (`docs/TODO.md` §1);
+- Charging: 5 V baseline + PD 9 V fast charge + bq2597x dual pumps (~18–20 W at low SoC); A-port QC2.0/3.0 (`0018`) measured ~20 W (VBUS 8.56 V, ~18.7 W at the battery, `usb_type` still DCP); optional `pps-charger/` 11 V keep-alive reaches ~20.5 W (exits at 88 %/premature Full for trickle to 100 %); 66 W still needs the vendor proprietary protocol (`docs/TODO.md` §1);
+- keyd (Right Alt/CapsLock remap) requires `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`; otherwise keyd 2.6.0 exits with `pthread_setschedparam` EPERM under cgroup v2 (included in `config-used`; see HISTORY 2026-11-30);
+- Accelerometer `mount_matrix` is still all-zero (SLPI/registry side); iio-sensor-proxy falls back to identity, so tablet-mode auto-rotate direction may be wrong;
 - Firefox on native Wayland **loses touch input after long sleep** — an upstream Firefox bug
   (mozilla 2032822 / 2026258), unrelated to this driver package.
 

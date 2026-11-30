@@ -99,8 +99,9 @@ grep -q 'CONFIG_TEE_QSEECOM' drivers/tee/Makefile || printf 'obj-$(CONFIG_TEE_QS
 cp -a <包>/kernel/qseecom drivers/tee/qseecom
 cp -a <包>/kernel/mdt_loader.c drivers/soc/qcom/mdt_loader.c
 cp -a <包>/kernel/qcom_scm.c drivers/firmware/qcom/qcom_scm.c
-# 内核补丁：0001 fastrpc（传感器）、0002 LPASS pinctrl、0004 SMB5 充电、
-#           0005–0008 相机、0009 睡眠修复（清单与说明见 kernel/README.md、PATCHES.md）
+# 内核补丁：0001 fastrpc（传感器）、0002 LPASS pinctrl、0003 MDT loader、0004 SMB5 充电、
+#           0005–0008 相机、0009 睡眠、0010–0018 充电/快充（含 0018 A 口 QC；清单见 kernel/README.md、PATCHES.md）。
+#           推荐直接用 kernel/build-and-install.sh：它会一并处理 fingerprint/*、config-used 的 RT 配置与 auto_boot。
 for p in 0001-fastrpc-sdsp-vmid-and-sensors-pd 0002-pinctrl-lpass-lpi-defer-on-clock-timeout \
          0004-smb5-typec-legacy-reset-resume 0005-ov8856-bggr-vflip 0006-ov13b10-of-supplies-reset \
          0007-cn3927v 0008-hi556-of 0009-fastrpc-listener-unfreezable; do

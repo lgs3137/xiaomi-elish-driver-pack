@@ -99,7 +99,16 @@ else
   echo "  WARN  当前内核未启用 CONFIG_ANDROID_BINDERFS（Waydroid 无法启动；见 kernel/README.md「Waydroid / Android 容器」）"
 fi
 
-step "4e. Waydroid 软键盘联动（可选组件；未安装则跳过）"
+step "4e. RT 组调度（keyd/SCHED_RR；内核 CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y）"
+if [ -r /proc/config.gz ] && zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y'; then
+  echo "  OK    内核默认关闭 RT 组调度（cgroup v2 下 root/keyd/rtkit 可拿 SCHED_RR）"
+elif [ -r /proc/config.gz ] && zcat /proc/config.gz 2>/dev/null | grep -q '^CONFIG_RT_GROUP_SCHED=y'; then
+  echo "  WARN  RT_GROUP_SCHED 开启但未默认关闭；cgroup v2 下 keyd 2.6.0 会 pthread_setschedparam EPERM（见 docs/HISTORY.md 2026-11-30）"
+else
+  echo "  SKIP  当前内核未启用 RT_GROUP_SCHED（等价于关闭，keyd 可用）"
+fi
+
+step "4f. Waydroid 软键盘联动（可选组件；未安装则跳过）"
 if [ -x "$HERE/utils/waydroid/verify.sh" ]; then
   "$HERE/utils/waydroid/verify.sh" || FAIL=1
 else

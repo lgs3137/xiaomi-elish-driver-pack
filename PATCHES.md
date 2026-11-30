@@ -149,7 +149,7 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
   2026-11-20 合并）；
 - USB-C：sink PDO 增加 PPS APDO（3.3–11V/5A，`0xc0dc2164`），保留 5V/3A 固定与 5–9V/3A 可变 PDO；
 - 已验证联合 DTB 随包：`kernel/dtb/sm8250-xiaomi-elish-csot.dtb`
-  （sha256 `d7840b30c36290e6735d6bf96605929304e16c199a510b373782589b64234354`，2026-11-21 晚加 PPS）；
+  （sha256 `6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`，2026-11-21 晚加 PPS）；
 - 不要用当前树 DTS 重建（会丢 17 节点/109 属性）；dtc 往返破坏的是 **L10C（regulators-1/ldo10）**，
   不是 L10A。详见 `kernel/dtb/README.md` 与 `NOTES.md`。
 

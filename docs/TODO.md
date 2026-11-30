@@ -1,6 +1,6 @@
 # 整机未完成事项（TODO）
 
-更新于 **2026-11-22**。本文件只列**仍未完成/未验证**的项与明确的“不做”结论；
+更新于 **2026-11-30**。本文件只列**仍未完成/未验证**的项与明确的“不做”结论；
 已完成项见 [`HISTORY.md`](HISTORY.md)、[`../README.md`](../README.md) 与各子包 README。
 硬件/驱动当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为权威；升级影响见
 [`UPGRADE-IMPACT-ALL.md`](UPGRADE-IMPACT-ALL.md)；总自检：`sudo ./install/check-all.sh`。
@@ -9,8 +9,9 @@
 
 ## 1. Linux 充电栈：继续提高持续功率（中）
 
-现状（2026-11-22）：PD 9V + bq2597x 双泵；低电量电池侧 **~18–20W**；可选
+现状（2026-11-30）：PD 9V + bq2597x 双泵（~18–20W）；A 口 QC2.0/3.0（`0018`）实测 ~20W；可选
 `pps-charger/` 用 11V keep-alive，50–56% 电量电池侧 ~20.5W（温度 ≥41.5°C 回退）；
+`usb_type` 仍 DCP、`tcpm-source-psy` 仍 5V 是正常的（QC 不经 TCPM）；
 ~90% 时 SMB5 提前报 `Full`，服务退出 PPS 交给涓流/分段曲线充到 100%。
 
 剩余：
