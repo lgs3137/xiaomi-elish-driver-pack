@@ -89,6 +89,16 @@
   的边沿吃掉；本次扫描会等下一次按压，而不是把 TA 打坏。bioauthd 对首次
   device-error 还会在 watchdog 重载后静默重试一次，避免直接弹“指纹不可用”。
 - 旧现象：短时间内并发/连续多个 verify（脚本连测）会把 TA 留在 armed 状态。
+- **休眠/固件 resume 绕过 systemd-sleep（2026-11-30）**：系统休眠约 64h 后
+  直接 resume，`/var/log/fp-resume.log` 没有 post 记录、`suspend_stats` 全 0，
+  fprintd 仍是 11-27 的进程；GDM 首次指纹取消后连续 `Device was already
+  claimed`。`fp-ta-watchdog` 现在自己检测 wall-clock 与 `/proc/uptime` 的跳变
+  （不依赖 systemd-sleep hook），并在看到 Claim 冲突时重启 fprintd。
+  - fprintd 的 stdout 日志没有 `SYSLOG_IDENTIFIER`，看门狗过滤必须用
+    `_COMM=fprintd`；否则 Claim 冲突和 bring-up 1001 根本进不到看门狗。
+  - `Goodix QSEE bring-up command ... status 1001` 表示 fprintd 的旧 TEE 会话
+    失效（休眠/没电恢复后常见）；看门狗现在重启 fprintd + loader，而不是只
+    重启 loader。
 - **GDM 锁屏“失败一次就不能用”**：`pam_fprintd` 默认 `max-tries=3
   timeout=30`，一次 mismatch 后 worker 仍占着 fprintd；GDM 再起一个
   fingerprint worker 时报 `Device was already claimed`。`gdm-fingerprint` 已改
