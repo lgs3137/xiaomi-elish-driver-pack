@@ -9,10 +9,21 @@
 #   net below starts the unit again if it has gone inactive for any reason.
 #
 # A reboot is no longer the required response to CMA/memory pressure.
+#
+# Two more recovery paths for the lock screen:
+# - resume/hibernate that bypasses systemd-sleep hooks (firmware/EC resume):
+#   wall time jumps while /proc/uptime does not, so restart fprintd before GDM
+#   touches the stale TEE session.
+# - "Device was already claimed": a canceled GDM pam_fprintd worker can hold
+#   the fprintd claim for seconds; restart fprintd instead of leaving every
+#   later attempt denied.
 COOLDOWN=${COOLDOWN:-45}
+CLAIM_COOLDOWN=${CLAIM_COOLDOWN:-10}
+RESUME_JUMP=${RESUME_JUMP:-10}
 UNIT="qsee-app-loader@gfenu.service"
 LOG=/var/log/fp-ta-watchdog.log
 last=0
+last_claim=0
 logger -t fp-ta-watchdog "started (unit=$UNIT cooldown=${COOLDOWN}s)"
 
 # Safety net: if the loader unit is not running (e.g. it hit systemd's start
@@ -29,9 +40,42 @@ logger -t fp-ta-watchdog "started (unit=$UNIT cooldown=${COOLDOWN}s)"
     done
 ) &
 HELPER=$!
-trap 'kill "$HELPER" 2>/dev/null' EXIT INT TERM
 
-journalctl -f -o cat -n 0 _TRANSPORT=kernel + SYSLOG_IDENTIFIER=fprintd 2>/dev/null |
+# Resume/hibernate detector that does not depend on systemd-sleep hooks.
+# /proc/uptime stays at the active-time clock while wall time jumps, so the
+# difference changes on resume.  NTP steps can also trip it once; restarting
+# fprintd then is harmless.
+(
+    last_off=""
+    while :; do
+        sleep 1
+        up=$(cut -d. -f1 /proc/uptime)
+        wall=$(date +%s)
+        off=$((wall - up))
+        if [ -n "$last_off" ]; then
+            jump=$((off - last_off))
+            if [ "$jump" -gt "$RESUME_JUMP" ] || [ "$jump" -lt "-$RESUME_JUMP" ]; then
+                started=$(systemctl show -p ActiveEnterTimestamp --value fprintd 2>/dev/null)
+                started_s=$(date -d "$started" +%s 2>/dev/null || echo 0)
+                # Skip if the systemd-sleep hook already restarted it.
+                if [ $((wall - started_s)) -gt 10 ]; then
+                    logger -t fp-ta-watchdog "resume/clock jump ${jump}s; restarting fprintd"
+                    systemctl restart fprintd 2>&1 | logger -t fp-ta-watchdog
+                    systemctl start "$UNIT" 2>&1 | logger -t fp-ta-watchdog
+                    wall=$(date +%s)
+                    up=$(cut -d. -f1 /proc/uptime)
+                    off=$((wall - up))
+                fi
+            fi
+        fi
+        last_off=$off
+    done
+) &
+MONITOR=$!
+trap 'kill "$HELPER" "$MONITOR" 2>/dev/null' EXIT INT TERM
+
+# fprintd writes to stdout/journald without SYSLOG_IDENTIFIER, so match _COMM.
+journalctl -f -o cat -n 0 _TRANSPORT=kernel + _COMM=fprintd 2>/dev/null |
 while IFS= read -r line; do
     case "$line" in
         *"Cannot allocate memory"*|*"cma: __cma_alloc"*|*"CMA exhausted"*)
@@ -43,9 +87,32 @@ while IFS= read -r line; do
             fi
             continue
             ;;
+        *"Device was already claimed"*)
+            now=$(date +%s)
+            if [ $((now - last_claim)) -ge "$CLAIM_COOLDOWN" ]; then
+                last_claim=$now
+                printf '%s claim conflict: %s\n' "$(date -Is)" "$line" >> "$LOG"
+                logger -t fp-ta-watchdog "fprintd claim conflict; restarting fprintd"
+                systemctl restart fprintd 2>&1 | logger -t fp-ta-watchdog
+                sleep 2
+            fi
+            continue
+            ;;
         *"opening Goodix sensor"*) continue ;;
-        *"Goodix QSEE open failed"*|\
-        *"Goodix QSEE bring-up command"*|\
+        *"Operation cancelled"*) continue ;;
+        *"Goodix QSEE bring-up command"*|*"Goodix QSEE open failed"*)
+            # Usually a stale fprintd TEE session after a resume/hibernate
+            # (status 1001); the loader is fine, but the old session must go.
+            now=$(date +%s)
+            if [ $((now - last)) -ge "$COOLDOWN" ]; then
+                last=$now
+                printf '%s bring-up failure: %s\n' "$(date -Is)" "$line" >> "$LOG"
+                logger -t fp-ta-watchdog "stale TA bring-up; restarting fprintd and $UNIT"
+                systemctl restart fprintd 2>&1 | logger -t fp-ta-watchdog
+                systemctl restart "$UNIT" 2>&1 | logger -t fp-ta-watchdog
+                sleep 5
+            fi
+            ;;
         *"Goodix QSEE enroll failed"*|\
         *"Goodix QSEE identify failed"*|\
         *"qseecom: scm call failed"*|\

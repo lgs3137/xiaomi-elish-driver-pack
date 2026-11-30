@@ -25,6 +25,12 @@
 - **GDM 锁屏**：`pam_fprintd` 默认 `max-tries=3 timeout=30`，一次 mismatch 后
   worker 继续占 fprintd，GDM 新 worker 收到 `Device was already claimed`；
   `gdm-fingerprint` 改为 `max-tries=1 timeout=10`，失败/超时后尽快 Release。
+- **2026-11-30 65h 没电/休眠恢复**：设备没电后从休眠镜像恢复，仍用 11-27 的
+  fprintd 进程；TA 会话失效，bring-up 报 status 1001，随后 GDM Claim 冲突。
+  既有的 systemd-sleep hook 没有执行（`fp-resume.log` 无记录）。
+  `fp-ta-watchdog` 现在：用 wall-clock/`/proc/uptime` 跳变检测恢复；日志过滤
+  改为 `_COMM=fprintd`；遇到 bring-up 1001 重启 fprintd + loader；遇到 Claim
+  冲突也重启 fprintd。
 - **验证**：libfprint goodix-qsee-proto/fpi-* 测试通过；bioauth 13 个单测、
   10 个 TTY e2e、关键 GUI e2e（含命令行显示、不可用重试清红字）通过。
   上机安装脚本：`fingerprint-fix/deploy.sh`（含备份/回滚）。
