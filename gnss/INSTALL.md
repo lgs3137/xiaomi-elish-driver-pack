@@ -1,6 +1,6 @@
 # GNSS 子包安装文档
 
-> 文档基线：2026-11-21。协议/实测结论见 `README.md`（2026-11-13 室外定位）与 `docs/PROTOCOL.md`。
+> 文档基线：2026-11-21；2026-11-30 复核组件未变。协议/实测结论见 `README.md`（2026-11-13 室外定位）与 `docs/PROTOCOL.md`。
 
 前置：本包 `../kernel/dtb/sm8250-xiaomi-elish-csot.dtb`（含 GNSS 节点）已按
 `../kernel/update-boot-image.sh` 写进 boot_b 并重启；内核模块已编译安装。
