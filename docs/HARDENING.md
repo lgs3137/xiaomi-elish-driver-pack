@@ -18,8 +18,11 @@
    - `020-nopasswd.disabled` 未动（文件名含 `.`，sudo 会忽略，属无效文件）。
 
 3. **保留并验证指纹授权**
-   - sudo：`/etc/pam.d/sudo` 的 `pam_fprintd.so max-tries=1 timeout=8`（指纹优先，8 秒超时→密码回退）；
-   - GDM 登录/锁屏：`enable-fingerprint-authentication=true` + `/etc/pam.d/gdm-fingerprint`；
+   - sudo：`/etc/pam.d/sudo` 通过 `pam_bioauth.so` 指纹优先，失败/取消回退密码；
+   - GDM 登录/锁屏：`enable-fingerprint-authentication=true` + `/etc/pam.d/gdm-fingerprint`
+     （`max-tries=3 timeout=20`）；
+   - `common-auth` 不再包含 `pam_fprintd`，避免 `gdm-password`/login/su 和
+     `gdm-fingerprint` 抢同一个 Claim；
    - 已录入指纹：`left-index-finger`（Goodix QSEE）；
    - 实测：指纹按一下即可完成 sudo 授权。
 

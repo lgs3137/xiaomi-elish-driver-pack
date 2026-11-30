@@ -93,7 +93,7 @@
   直接 resume，`/var/log/fp-resume.log` 没有 post 记录、`suspend_stats` 全 0，
   fprintd 仍是 11-27 的进程；GDM 首次指纹取消后连续 `Device was already
   claimed`。`fp-ta-watchdog` 现在自己检测 wall-clock 与 `/proc/uptime` 的跳变
-  （不依赖 systemd-sleep hook），并在看到 Claim 冲突时重启 fprintd。
+  （不依赖 systemd-sleep hook），遇到 Claim 冲突只记录、不自动重启 fprintd。
   - fprintd 的 stdout 日志没有 `SYSLOG_IDENTIFIER`，看门狗过滤必须用
     `_COMM=fprintd`；否则 Claim 冲突和 bring-up 1001 根本进不到看门狗。
   - `Goodix QSEE bring-up command ... status 1001` 表示 fprintd 的旧 TEE 会话
@@ -106,7 +106,13 @@
   fingerprint worker 时报 `Device was already claimed`。曾改成
   `max-tries=1 timeout=10`，但一次 mismatch 就返回 `PAM_MAXTRIES`，GDM
   立即报“达到最大次数”并隐藏指纹——这是 2026-11-30 下午现象的直接原因。
-  现已回退为 `max-tries=3 timeout=10`：保留 3 次重试，只缩短无按压等待。
+  现已回退为 `max-tries=3 timeout=20`：保留 3 次重试，只缩短无按压等待。
+  - **另一个 Claim 来源**：`libpam-fprintd` 的 `pam-auth-update` profile 把
+    `pam_fprintd.so max-tries=1 timeout=10` 加进了 `common-auth`，因此
+    `gdm-password`（以及 login/su）也会 Claim 传感器，和 `gdm-fingerprint`
+    抢同一个设备；日志里的 `Device was already claimed` 有一部分来自这里。
+    现已 `pam-auth-update --disable fprintd`，`common-auth` 只保留密码回退；
+    指纹只走 `gdm-fingerprint` 和 `pam_bioauth`。
   - 为什么以前不明显：旧驱动第一次失败常以 TA `-22` 退出，PAM worker 很快
     Release；现在驱动能继续等下一次按压，worker 会一直占 claim 到
     `max-tries * timeout`（最长 90 s），GDM stock 的 3×30 s 才暴露出来。

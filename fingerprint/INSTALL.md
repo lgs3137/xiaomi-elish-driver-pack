@@ -148,14 +148,28 @@ gsettings get org.gnome.login-screen enable-fingerprint-authentication   # true
 GDM 的 `pam_fprintd` 行建议：
 
 ```pam
-auth	required	pam_fprintd.so max-tries=3 timeout=10
+auth	required	pam_fprintd.so max-tries=3 timeout=20
 ```
 
-保留 3 次重试（GDM 期望同一个 worker 内重试），只把每次无按压等待从 30 s
-缩短到 10 s。不要设成 `max-tries=1`：一次 mismatch 就会返回
+保留 3 次重试（GDM 期望同一个 worker 内重试），把每次无按压等待从默认
+30 s 缩短到 20 s。不要设成 `max-tries=1`：一次 mismatch 就会返回
 `PAM_MAXTRIES`，GDM 会立刻报“达到最大尝试次数”并隐藏指纹。Claim 冲突应
 由 `pam_fprintd` 自身重试处理；自动重启 fprintd 会引发 worker 雪崩，反而
 更像“指纹坏了”。
+
+同时要确认 **`common-auth` 里没有 `pam_fprintd`**。`libpam-fprintd` 的
+`pam-auth-update` profile 会把它加进 `common-auth`，参数是
+`max-tries=1 timeout=10`；这样 `gdm-password`（以及 login/su 等所有
+`common-auth` 服务）也会去 Claim 同一个传感器，和 `gdm-fingerprint`
+互相抢，日志里就是 `Device was already claimed`：
+
+```bash
+grep -n pam_fprintd /etc/pam.d/common-auth   # 期望无输出
+sudo pam-auth-update --disable fprintd       # 禁用该 profile 并重建 common-auth
+```
+
+指纹只走 `gdm-fingerprint`（GDM）和 `pam_bioauth`（sudo/polkit）；
+`common-auth` 保持纯密码回退。
 
 `Super+L` 锁屏 → 密码框旁出现指纹图标 → 按压解锁。
 

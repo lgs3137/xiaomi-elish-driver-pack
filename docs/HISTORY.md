@@ -55,7 +55,12 @@
 - **GDM 锁屏**：`pam_fprintd` 默认 `max-tries=3 timeout=30`，一次 mismatch 后
   worker 继续占 fprintd，GDM 新 worker 收到 `Device was already claimed`；
   曾改为 `max-tries=1 timeout=10`，但一次 mismatch 就 `PAM_MAXTRIES`，
-  GDM 立即显示“达到最大次数”；现回退为 `max-tries=3 timeout=10`。
+  GDM 立即显示“达到最大次数”；现回退为 `max-tries=3 timeout=20`。
+- **common-auth 的第二个 Claim 源**：`libpam-fprintd` 的 `pam-auth-update`
+  profile 把 `pam_fprintd.so max-tries=1 timeout=10` 加进 `common-auth`，
+  于是 `gdm-password`/login/su 也会 Claim 传感器，和 `gdm-fingerprint`
+  互抢；16:16 的 `Device was already claimed` 即由此放大。已
+  `pam-auth-update --disable fprintd`，`common-auth` 只留密码回退。
 - **2026-11-30 65h 没电/休眠恢复**：设备没电后从休眠镜像恢复，仍用 11-27 的
   fprintd 进程；TA 会话失效，bring-up 报 status 1001，随后 GDM Claim 冲突。
   既有的 systemd-sleep hook 没有执行（`fp-resume.log` 无记录）。
