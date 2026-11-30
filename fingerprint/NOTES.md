@@ -99,10 +99,14 @@
   - `Goodix QSEE bring-up command ... status 1001` 表示 fprintd 的旧 TEE 会话
     失效（休眠/没电恢复后常见）；看门狗现在重启 fprintd + loader，而不是只
     重启 loader。
+  - Claim 冲突只写日志，不再自动重启 fprintd：14:00 的实测中自动重启会让
+    GDM 所有 worker 同时失败并不断重开，形成 Claim 风暴，GDM 反而报“最大次数”。
 - **GDM 锁屏“失败一次就不能用”**：`pam_fprintd` 默认 `max-tries=3
   timeout=30`，一次 mismatch 后 worker 仍占着 fprintd；GDM 再起一个
-  fingerprint worker 时报 `Device was already claimed`。`gdm-fingerprint` 已改
-  为 `max-tries=1 timeout=10`，失败/超时后尽快 Release。
+  fingerprint worker 时报 `Device was already claimed`。曾改成
+  `max-tries=1 timeout=10`，但一次 mismatch 就返回 `PAM_MAXTRIES`，GDM
+  立即报“达到最大次数”并隐藏指纹——这是 2026-11-30 下午现象的直接原因。
+  现已回退为 `max-tries=3 timeout=10`：保留 3 次重试，只缩短无按压等待。
   - 为什么以前不明显：旧驱动第一次失败常以 TA `-22` 退出，PAM worker 很快
     Release；现在驱动能继续等下一次按压，worker 会一直占 claim 到
     `max-tries * timeout`（最长 90 s），GDM stock 的 3×30 s 才暴露出来。

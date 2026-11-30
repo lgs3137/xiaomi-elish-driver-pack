@@ -145,16 +145,17 @@ Ubuntu 24.04 自带 `/etc/pam.d/gdm-fingerprint`；确认设置：
 gsettings get org.gnome.login-screen enable-fingerprint-authentication   # true
 ```
 
-并把 `pam_fprintd` 行改为：
+GDM 的 `pam_fprintd` 行建议：
 
 ```pam
-auth	required	pam_fprintd.so max-tries=1 timeout=10
+auth	required	pam_fprintd.so max-tries=3 timeout=10
 ```
 
-默认的 `max-tries=3 timeout=30` 在一次 mismatch 后仍让 PAM worker 占着
-fprintd；GDM 随后再起一个 fingerprint worker 就会收到
-`Device was already claimed`，表现就是“解锁失败一次后指纹就不能用了”。
-`max-tries=1 timeout=10` 让第一次失败/超时后尽快 `Release`。
+保留 3 次重试（GDM 期望同一个 worker 内重试），只把每次无按压等待从 30 s
+缩短到 10 s。不要设成 `max-tries=1`：一次 mismatch 就会返回
+`PAM_MAXTRIES`，GDM 会立刻报“达到最大尝试次数”并隐藏指纹。Claim 冲突应
+由 `pam_fprintd` 自身重试处理；自动重启 fprintd 会引发 worker 雪崩，反而
+更像“指纹坏了”。
 
 `Super+L` 锁屏 → 密码框旁出现指纹图标 → 按压解锁。
 

@@ -18,12 +18,10 @@
 #   the fprintd claim for seconds; restart fprintd instead of leaving every
 #   later attempt denied.
 COOLDOWN=${COOLDOWN:-45}
-CLAIM_COOLDOWN=${CLAIM_COOLDOWN:-10}
-RESUME_JUMP=${RESUME_JUMP:-10}
+RESUME_JUMP=${RESUME_JUMP:-60}
 UNIT="qsee-app-loader@gfenu.service"
 LOG=/var/log/fp-ta-watchdog.log
 last=0
-last_claim=0
 logger -t fp-ta-watchdog "started (unit=$UNIT cooldown=${COOLDOWN}s)"
 
 # Safety net: if the loader unit is not running (e.g. it hit systemd's start
@@ -88,14 +86,13 @@ while IFS= read -r line; do
             continue
             ;;
         *"Device was already claimed"*)
-            now=$(date +%s)
-            if [ $((now - last_claim)) -ge "$CLAIM_COOLDOWN" ]; then
-                last_claim=$now
-                printf '%s claim conflict: %s\n' "$(date -Is)" "$line" >> "$LOG"
-                logger -t fp-ta-watchdog "fprintd claim conflict; restarting fprintd"
-                systemctl restart fprintd 2>&1 | logger -t fp-ta-watchdog
-                sleep 2
-            fi
+            # Do not restart fprintd here: GDM may still be creating/retrying
+            # its fingerprint worker.  A restart makes every worker fail and
+            # used to produce a restart storm, which GDM reports as "maximum
+            # attempts reached".  pam_fprintd's own max-tries handles retries;
+            # only a genuinely stuck claim needs a manual fprintd restart.
+            printf '%s claim conflict (letting pam_fprintd retry): %s\n' \
+                "$(date -Is)" "$line" >> "$LOG"
             continue
             ;;
         *"opening Goodix sensor"*) continue ;;
