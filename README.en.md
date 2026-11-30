@@ -55,7 +55,7 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | **Fingerprint** | Goodix GF3626: fprintd enroll/verify, GDM lock/login, sudo | ✅ | TA must be extracted from your own device; TA-refusal watchdog included |
 | **Biometric auth (optional)** | bioauth: generic PAM biometric stack (fingerprint/password, single fullscreen UI, optional sudo/pkexec wiring) | ✅ | **Not installed by default**; `--with-bioauth`, docs in `bioauth/INSTALL.md` |
 | **GNSS** | Airoha AG3335: QUP5 UART + PAIR + gpsd + GeoClue2 | ✅ | Real outdoor fix validated (mode=3, 12 sats); GeoClue location + compass heading; Pure Maps validated |
-| **Camera** | Front OV8856 3280×2464 / rear OV13B10 4208×3120 full-res photo/record | ✅ | GPU debayer + Venus HEVC/H.264 at ~30 fps; two V4L2 virtual cameras |
+| **Camera** | Front OV8856 3280×2464 / rear OV13B10 4208×3120 full-res photo/record | ⚠️ | GPU debayer + Venus HEVC/H.264 at ~30 fps; two V4L2 virtual cameras; **front and rear cannot stream simultaneously**, fixed-focus front, Hi556 RAW10 only (no color/depth userspace); see known limitations |
 | **Video codec (optional)** | Qualcomm Venus VA-API: H.264/HEVC/VP9 decode, H.264/HEVC/VP8 encode | ✅ | Reuses [scx110a/qcom-va-driver-venus](https://github.com/scx110a/qcom-va-driver-venus) v1.1.2 (MIT, source not vendored); `sudo ./install.sh --with-venus --yes` or `sudo ./venus/install.sh`; off by default, verify with `vainfo` |
 | Camera | Rear AF/AE/AWB, CN3927V VCM, EEPROM 24c64 | ✅ | Software AF sweep writes the focus sysfs |
 | Camera | PipeWire / xdg-desktop-portal / Snapshot | ✅ | Two `media.role=Camera` nodes; portal frame capture validated |
@@ -68,9 +68,9 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | Kernel | LPASS pinctrl clock-timeout defer (pogo keyboard/USB random failures) | ✅ | Stand-alone patch `kernel/patches/0002-…` |
 | Kernel | SMB5 Type-C legacy/100 mA resume hang | ✅ | Verified with 3 suspend/resume cycles with charger attached |
 | Kernel | SMB5 HVDCP/QC (`0018`, A-port QC2.0/3.0) | ✅ | Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
-| Kernel | Android container prerequisite (binderfs, 2026-11-24) | ⚠️ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated on-device; see `kernel/README.md` ("Waydroid") |
-| System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ⚠️ | Platform baseline; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
-| System | Screen orientation / tablet mode / auto-rotate configuration | ⚠️ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover |
+| Kernel | Android container prerequisite (binderfs, 2026-11-24) | ✅ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated (out of scope, not a kernel limitation) |
+| System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ✅ | All validated; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
+| System | Screen orientation / tablet mode / auto-rotate configuration | ✅ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover; the mount matrix comes from the `81-libssc` udev rule |
 | System | Pogo keyboard after suspend/resume | ✅ | HID-hang workaround (default `pogo/` component): every wake pulses the keyboard reset GPIO (TLMM 141) 3 s after resume; keyboard re-enumerates in ~1–1.5 s. **Do not** use `authorized`/`USBDEVFS_RESET`/controller rebind |
 | System | Charging | ⚠️ | 5 V baseline + **PD 9 V fast charge + bq2597x dual charge pumps working** (~18–20 W at the battery); PPS 11 V with keep-alive works reliably (~20.5 W at 50–56 %, +8 % over fixed) via the optional `pps-charger/` service; **A-port QC2.0/3.0 (`0018`) measured ~20 W** (VBUS 8.56 V, ~18.7 W at the battery); 66 W would need the vendor proprietary protocol |
 | — | 5G variant | — | This unit is Wi-Fi only (5G variant is outside this package's test scope; other misc hardware is absent on all variants) |
@@ -343,14 +343,14 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 - The GNOME torch extension needs logout/login (GNOME 46 cannot hot-load new extensions);
 - Photo flash (`flash_strobe`) is unsupported: `CONFIG_V4L2_FLASH_LED_CLASS` is not enabled and the camera
   software has no flash control;
-- Android container (Waydroid): the kernel enables binderfs (2026-11-24), but the Waydroid container and
-  Android images are **not shipped and not validated**; with binderfs enabled the kernel no longer creates
-  static `/dev/binder*` nodes (Waydroid mounts binderfs itself);
 - Charging: 5 V baseline + PD 9 V fast charge + bq2597x dual pumps (~18–20 W at low SoC); A-port QC2.0/3.0 (`0018`) measured ~20 W (VBUS 8.56 V, ~18.7 W at the battery, `usb_type` still DCP); optional `pps-charger/` 11 V keep-alive reaches ~20.5 W (exits at 88 %/premature Full for trickle to 100 %); 66 W still needs the vendor proprietary protocol (`docs/TODO.md` §1);
-- keyd (Right Alt/CapsLock remap) requires `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`; otherwise keyd 2.6.0 exits with `pthread_setschedparam` EPERM under cgroup v2 (included in `config-used`; see HISTORY 2026-11-30);
-- The accelerometer firmware mount matrix is all-zero (iio-sensor-proxy logs a fallback); the effective matrix comes from `sensors/systemd/udev/81-libssc-xiaomi-elish.rules` (`ACCEL_MOUNT_MATRIX`). Adjust that matrix if the model/direction differs;
 - Firefox on native Wayland **loses touch input after long sleep** — an upstream Firefox bug
   (mozilla 2032822 / 2026258), unrelated to this driver package.
+
+> Note: keyd's SCHED_RR requires `RT_GROUP_SCHED_DEFAULT_DISABLED=y` in `config-used` (included);
+> the Waydroid container/Android images are not shipped, binderfs is only the kernel prerequisite;
+> the accelerometer firmware mount matrix is all-zero and the effective matrix comes from the
+> 81-libssc udev rule (adjust for other models).
 
 ---
 
