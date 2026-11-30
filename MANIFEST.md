@@ -48,7 +48,7 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `qseecom/` | 指纹 QSEECOM TEE 驱动 |
 | `mdt_loader.c` / `qcom_scm.c` | 指纹内核文件 |
 | `goodix_fp_spi/` | 指纹传感器驱动源码（无编译产物） |
-| `config-used-6.18.44` / `kernel.release` | 内核配置/版本（含 `CONFIG_ANDROID_BINDERFS=y`，Waydroid 前置；见 `kernel/README.md`「Waydroid」） |
+| `config-used-6.18.44` / `kernel.release` | 内核配置/版本（含 `CONFIG_ANDROID_BINDERFS=y`、`CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`；后者恢复 cgroup v2 下 root/keyd 的 SCHED_RR；见 `kernel/README.md`） |
 | `ARMBIAN-BASELINE.md` | Armbian sm8250 基线获取说明（不随包补丁集） |
 | `patches/0001-fastrpc-…patch`、`fastrpc.c.modified` | 传感器 fastrpc 补丁/完整文件 |
 | `patches/fingerprint/` | 指纹内核补丁：**qseecom-tee-series.patch（14 文件权威系列）** + fp-spi ×4 + scm-qseecom 分片 |
@@ -61,6 +61,7 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `patches/0011-charger-taper-stepdown.patch` | 高电量/异常时对半降充电电流 |
 | `patches/0012-charger-soc-step-charging.patch` | 按电量分段的充电曲线（6A/4A/2.5A/1.5A/1A/0.5A） |
 | `patches/0013-charger-ignore-fullon-flag.patch` | 忽略 FULL_ON 正常标志，只对真 inhibit/terminate 降档 |
+| `patches/0014–0018-*.patch` | bq2597x probe/SoC 门控、bq27xxx 放电状态、电源键唤醒抑制、A 口 QC（HVDCP；倍思 BS-QC3CN001 实测 ~20W） |
 | `include/` | 指纹驱动必需的 3 个内核头文件 |
 | `INTEGRATION.md` | 头文件 + drivers/tee Kconfig/Makefile 集成步骤 |
 | `initramfs/` | 修复版 initramfs hook + 安装脚本（防止 SLPI 固件进 initramfs） |

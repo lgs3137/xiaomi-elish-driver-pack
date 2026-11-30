@@ -59,11 +59,12 @@
 | 内核 | fastrpc SDSP VMID/sensors-PD、QSEECOM/TEE、mdt_loader、qcom_scm、goodix_fp_spi | ✅ | 指纹/传感器内核层 |
 | 内核 | LPASS pinctrl clock-timeout defer（pogo 键盘/USB 随机失效） | ✅ | 独立补丁 `kernel/patches/0002-…` |
 | 内核 | SMB5 Type-C legacy/100mA resume 卡死 | ✅ | 带充电器 3 轮 suspend/resume 验证 |
+| 内核 | SMB5 HVDCP/QC（`0018`，A 口 QC2.0/3.0） | ✅ | 倍思 BS-QC3CN001 A 口实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
 | 内核 | Android 容器前置（binderfs，2026-11-24） | ⚠️ | 已启用 `CONFIG_ANDROID_BINDERFS=y`；Waydroid 容器与 Android 镜像**不随包**、未在本机验证，见 `kernel/README.md`「Waydroid」 |
 | 系统 | 显示/触摸/笔/霍尔/电池/音频/WiFi/BT/USB 键鼠/GPU/UFS/PCIe/Venus | ⚠️ | 基础平台；**音频已修复**（2026-11-13，PulseAudio/WirePlumber PCM 争用，见 `docs/HARDWARE-STATUS.md`） |
 | 系统 | 屏幕方向/平板模式/自动旋转配置 | ⚠️ | `tablet_mode=on/off/auto`、`rebuild_mode`；无保护套可用可选组件 `tablet-mode/`（控制中心开关 + uinput 虚拟霍尔） |
 | 系统 | 睡眠唤醒后 pogo 键盘 | ✅ | 唤醒后 HID 假死已有默认组件 `pogo/` 规避：每次唤醒 +3s 自动脉冲键盘 reset GPIO（TLMM 141），键盘重枚举 ~1–1.5s 后恢复；**不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器 |
-| 系统 | 充电 | ⚠️ | 5V 基础 + **PD 9V 快充 + bq2597x 双泵并联已打通**（电池侧 ~18–20W）；PPS 11V keep-alive 稳定可用（50–56% 电量 ~20.5W，比固定档 +8%），可选组件 `pps-charger/`；66W 需原厂私有协议 |
+| 系统 | 充电 | ⚠️ | 5V 基础 + **PD 9V 快充 + bq2597x 双泵并联已打通**（电池侧 ~18–20W）；PPS 11V keep-alive 稳定可用（50–56% 电量 ~20.5W，比固定档 +8%），可选组件 `pps-charger/`；A 口 **QC2.0/3.0（`0018`）实测 ~20W**；66W 需原厂私有协议 |
 | — | 5G 版本 | — | 本机为 WiFi 版（5G 变体不在本包测试范围；其余杂项硬件所有型号均无） |
 
 完整硬件基线见 [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md)。
@@ -161,6 +162,7 @@
 | 分段充电（`0011–0013`） | <70% 6A、70–80% 4A、80–88% 2.5A、88–93% 1.5A、93–97% 1A、≥97% 0.5A；**提前 Full 已修复**（89–92% 仍继续充电，不再卡在 83%） |
 | bq2597x 双泵并联（`0014–0015`） | 修 probe 时序后 master/slave **present=1**、9V 下参与充电；低电量电池侧 **~18–20W**（比 SMB5 单路 +3–5W）；满电 ≥96% 自动关闭泵（防过充） |
 | PPS keep-alive（`pps-charger/`，可选） | sink PDO 已加 PPS APDO（DTB `d7840b30…`）；本机充电头 PPS 有 **~13s 看门狗**会 hard reset，服务每 **8s** 重发请求即可稳定保持；11V 分档后 50–56% 电量电池侧 **~20.5W**（固定 9V 约 18.9W，+8%）；**≥88% 或 SMB5 报 `Full` 但未满时退出 PPS**，回 9V 由 SMB5 涓流/分段曲线充到 100%；温度 ≥41.5°C 同样回退 |
+| A 口 QC2.0/3.0（`0018`，2026-11-30） | `USBIN_OPTIONS_1_CFG` 打开 HVDCP/HVDCP autonomous/no-auth QC3；倍思 BS-QC3CN001 A 口实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
 | 满电拔线状态（`0016`） | 电流方向优先于 `FC` 满电标志：100% 拔线立即显示放电，不再误报“已充满/充电中”；充电到 100% 仍正常显示 FULL |
 | 剩余 | 66W 需原厂 11V/6A 私有协议 + 泵协同；JEITA 限流曲线（`docs/TODO.md` §1） |
 
@@ -309,13 +311,15 @@ sudo ./kernel/dtb/verify-combined-dtb.sh
 
 - 传感器 PD 偶发静默卡死（约 **1/14** 次干净启动）：固件侧问题，干净重启恢复，非本包可修；
 - 原始陀螺/磁力计三轴/接近未暴露（libssc/udev 层待补）；
+- 加速度计 `mount_matrix` 仍全 0（SLPI/registry 侧），iio-sensor-proxy 回退 identity；平板模式下自动旋转方向可能不对，待传感器 registry 修；
 - 相机：Hi556 景深无深度/彩色用户态；前后摄不能同时出流；前摄固定焦点；Flatpak/COSMIC 的 portal backend 限制；
 - pogo 键盘唤醒后可能 HID 假死：默认组件 `pogo/` 会在唤醒后 +3s 自动脉冲键盘 reset GPIO 恢复（每次唤醒重枚举 ~1–1.5s，3s 内打字可能丢键；长睡+Firefox 的 touch-fix 二次 freeze 场景未覆盖，见 `pogo/README.md`）；**不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器；
 - 指纹 TA 需自提；`libfprint-2-2` 升级会覆盖自编译库（建议 hold）；内核/固件升级后需按 `docs/UPGRADE-IMPACT-ALL.md` 重做；
 - sudo 指纹 PAM 属安全敏感配置（旧 `--pam` 栈，可选），安装前确保能用密码回退；
 - 手电筒 GNOME 扩展需注销/重新登录后生效（GNOME 46 不支持热加载新扩展）；
 - 拍照闪光灯（`flash_strobe`）不支持：内核未开 `CONFIG_V4L2_FLASH_LED_CLASS`，相机软件无 flash 控件；
-- 充电：5V 基础 + PD 9V 快充 + bq2597x 双泵并联（低电量 ~18–20W）已打通；可选 PPS 服务用 11V keep-alive（~20.5W，+8%，温度 40°C 左右）；66W 需原厂私有协议（`docs/TODO.md` §1）；
+- 充电：5V 基础 + PD 9V 快充 + bq2597x 双泵并联（低电量 ~18–20W）已打通；A 口 QC2.0/3.0（`0018`）实测 ~20W（VBUS 8.56V、电池侧 ~18.7W，`usb_type` 仍 DCP）；可选 PPS 服务用 11V keep-alive（~20.5W，+8%，温度 40°C 左右）；66W 需原厂私有协议（`docs/TODO.md` §1）；
+- keyd（右 Alt/CapsLock 映射）：需要 `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`，否则 cgroup v2 下 keyd 2.6.0 启动即 `pthread_setschedparam` EPERM；已包含在 `config-used`，见 `docs/HISTORY.md` 2026-11-30；
 - Android 容器（Waydroid）：内核已启用 binderfs（2026-11-24），但 Waydroid 容器与 Android 镜像**不随包提供、未验证**；开 binderfs 后系统不再创建静态 `/dev/binder*` 节点（Waydroid 启动时自行挂载 binderfs）；
 - Firefox 原生 Wayland **长睡唤醒后触屏失效**属上游 Firefox bug（mozilla 2032822 / 2026258），与本驱动包无关。
 

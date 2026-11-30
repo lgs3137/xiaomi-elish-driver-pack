@@ -42,12 +42,21 @@ if ls /sys/class/power_supply/tcpm-source-psy-* >/dev/null 2>&1; then
     PSY=$(ls -d /sys/class/power_supply/tcpm-source-psy-* | head -1)
     TYPE=$(cat "$PSY/usb_type" 2>/dev/null)
     ONLINE=$(cat "$PSY/online" 2>/dev/null)
-    ok "PD: online=$ONLINE usb_type=$TYPE"
-    case "$TYPE" in
-        *PD_PPS*) ok "充电器支持 PPS（11V 快充可用）" ;;
-        *) warn "当前充电器不含 PPS（只走 9V 固定档）" ;;
+    ACTIVE=$(printf '%s\n' "$TYPE" | sed -n 's/.*\[\([^]]*\)\].*/\1/p')
+    ok "PD: online=$ONLINE usb_type=$TYPE active=${ACTIVE:-?}"
+    case "$ACTIVE" in
+        PD_PPS) ok "当前 PPS 生效（11V 快充可用）" ;;
+        PD)
+            if grep -qsE 'type 3, [0-9]+-[0-9]+ mV, [0-9]+ mA' /sys/kernel/debug/usb/tcpm-*/log 2>/dev/null; then
+                ok "当前固定 PD，源带 PPS APDO（服务会升级到 11V）"
+            else
+                warn "当前固定 PD，源不含 PPS APDO（只走 9V 固定档）"
+            fi
+            ;;
+        *)
+            warn "当前源不是 PD（active=${ACTIVE:-?}；A 口 DCP/QC 不走 PPS）"
+            ;;
     esac
-    [ "$ONLINE" = "2" ] && ok "当前处于 PPS 11V 模式" || true
 else
     warn "没有 tcpm-source-psy（未插充电器）"
 fi

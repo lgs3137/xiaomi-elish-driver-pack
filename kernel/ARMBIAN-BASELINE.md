@@ -8,7 +8,7 @@
 - Linux mainline **6.18.44**（`/var/tmp/linux-6.18.44.tar.xz`，
   sha256 `0f72d938f06828e82c90405174fe572287db7bfe089e2fc46572a99a7f240d43`）；
 - Armbian sm8250 补丁集（本机 `/var/tmp/kbuild-src` 已应用）；
-- 内核配置：本包 `kernel/config-used-6.18.44`（含本项目所需 TEE/QSEECOM/BTF 等）；
+- 内核配置：本包 `kernel/config-used-6.18.44`（含本项目所需 TEE/QSEECOM/BTF 等，以及 `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`——cgroup v2 下不加会让 root/keyd 的 `SCHED_RR` 被拒）；
 - **0056-...remote-heap-CMA...patch 是 DTB/传感器最关键的补丁**（原归档里该文件为 0 字节！）；
   本机已安装 DTB 已包含对应 `/reserved-memory/fastrpc` + `memory-region`，不要用缺它的树重建 DTB；
 - 指纹驱动改动：本包 `kernel/qseecom/`、`mdt_loader.c`、`qcom_scm.c`、`goodix_fp_spi/`；
