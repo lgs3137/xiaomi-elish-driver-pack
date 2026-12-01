@@ -209,7 +209,7 @@ dc74b600ad852e9b66e96446830fe86cffc89fb6b7194e08751f9e6ea55997de  ./kernel/INTEG
 edd1af0314a77d30db319324d0abff3df831ae05322c484ee635d671c41b77d3  ./kernel/README.md
 2f77e584aef67fed3fde85ae7b751a3b06c56e2a5e88cb507e2c1845eed10b54  ./kernel/boot/README.md
 0b280f978a0c4f0d35dbedc69b6cdfbee89c802f533686e81c94ff301c678e58  ./kernel/boot/zz-update-abl-kernel
-b3fd006e8d8e7fabbf1b1d404132c83685891171713a5da3eb505cf93e428403  ./kernel/build-and-install.sh
+d4f89407db33196f87fe03146e00da605ae5a02a16e41b3c06b5e03f7d996b36  ./kernel/build-and-install.sh
 562918d0ad7cb7ce050fe67eeaf5e04a6aff69b052240629a9f5d4be04cc567c  ./kernel/compat-check.sh
 1b5327e2a7fbffaf79c4067e47483349eb4dd79613914f6f1bdf9cb254ca7d04  ./kernel/config-used-6.18.44
 309e718fbe2621d2578a708516b75a7356801cc1d0e3b34ba0a4e8b8e97f1e4f  ./kernel/dtb/README.md
@@ -250,13 +250,7 @@ bc36aad4a740b95d9b305af2e39e80981c00307b4b19293495f47677b33f42fd  ./kernel/patch
 7ef71fa35d418cb512d5523bdf849db3c234f9cfee18af2568e54082eecad377  ./kernel/patches/0015-bq2597x-soc-gated-charging.patch
 8d0ddbd72757ba032dfacb907c6a59d62e9f8d114d8b2119d5a0a4bd7c6db00c  ./kernel/patches/0016-bq27xxx-discharging-status.patch
 b40554ac42d7d79730575a945c446311f7d8e4d66e261fcb2822f26add6151b4  ./kernel/patches/0017-pwrkey-post-resume-grace.patch
-0e7b05f41e5d9676e12d5aa65f1112c3b0dde1054942379e665a62ff144ca79f  ./kernel/patches/0018-smb5-hvdcp-apsd-retry.patch
-44bed570becaf38c727e4662b33cd3bae3acebf80c7f7391f19eb59ac0d4ae98  ./kernel/patches/0019-charger-soc-band-wins-over-vbat-high.patch
 22c2fd5614f781d226cdaa1ee8fc8a0d8ee01a388955db0005faa5241fe86e41  ./kernel/patches/0020-bq2597x-gate-pump-on-vbus.patch
-dbba348f8cfb9089c12df4336912a288989bb44ae6281b4afdb0164aa5e9b46e  ./kernel/patches/0021-smb5-allow-qc-9v-adapter.patch
-8a0248f2ca6a483bd77fc06aa27f77ed9fffdc96697b2da0c8e37eea019b43b3  ./kernel/patches/0022-smb5-qc-5v-fallback-high-soc.patch
-4e394a39bffdb8356b371d8a90bb633616dd9cb54016a5ad0e22951e06583dda  ./kernel/patches/0023-smb5-force-9v-on-qc-restore.patch
-c80a6ba467f43e435fd36808f847395de86991383d916163c1a5e46b84187d16  ./kernel/patches/0024-smb5-force-9v-on-first-low-soc.patch
 565239342ed5057582788d1504e8659b78210737583ada361c2641ec9826069e  ./kernel/patches/fastrpc.c.modified
 0177eded9c508698f09e668f5071b85fa5d94a3fbf0d73d443ca90e5bc7350e7  ./kernel/patches/fingerprint/fp-spi-0e58919b03.patch
 f8aa6a4e7917cc4d0606e2156fa792c5e07e171399de00ea92a3a8ef4b63a511  ./kernel/patches/fingerprint/fp-spi-3810e86814.patch
