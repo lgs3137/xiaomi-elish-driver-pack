@@ -1,0 +1,24 @@
+--- a/drivers/power/supply/qcom_pm8150b_charger.c
++++ b/drivers/power/supply/qcom_pm8150b_charger.c
+@@ -812,10 +812,17 @@
+ 	soc = smb5_batt_soc(chip);
+ 	band = smb5_soc_band(soc);
+ 
+-	if (soc >= 90 && !chip->qc_5v_fallback)
+-		smb5_qc_5v_fallback(chip, true);
+-	else if (soc >= 0 && soc < 88 && chip->qc_5v_fallback)
+-		smb5_qc_5v_fallback(chip, false);
++	if (soc >= 90) {
++		if (!chip->qc_5v_fallback)
++			smb5_qc_5v_fallback(chip, true);
++	} else if (soc >= 0 && soc < 88) {
++		if (chip->qc_5v_fallback)
++			smb5_qc_5v_fallback(chip, false);
++		else if (chip->taper_band < 0)
++			/* First run after boot/plugin: ask for 9V even if we never
++			 * went through the high-SoC 5V fallback. */
++			smb5_qc_5v_fallback(chip, false);
++	}
+ 
+ 	if (band >= 0 && band != chip->taper_band) {
+ 		chip->taper_band = band;
