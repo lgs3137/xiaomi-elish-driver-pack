@@ -127,6 +127,7 @@ apply_kpatch "$P/0019-charger-soc-band-wins-over-vbat-high.patch"
 apply_kpatch "$P/0020-bq2597x-gate-pump-on-vbus.patch"
 apply_kpatch "$P/0021-smb5-allow-qc-9v-adapter.patch"
 apply_kpatch "$P/0022-smb5-qc-5v-fallback-high-soc.patch"
+apply_kpatch "$P/0023-smb5-force-9v-on-qc-restore.patch"
 apply_kpatch "$TAGK/patches/fingerprint/qseecom-pool-compact-retry.patch"
 
 step "3) 确保 q6v5_pas auto_boot=true（SLPI 开机不抢先启动）"

@@ -82,10 +82,10 @@ caf884d8e0aac3ec2ee8da8f3ee2f0be198335d3161bfb30361d6232777ee4f0  ./camera/syste
 6b5f4d80fa4402216c1df8430449ab7e5f32fa6342a9f3d8b1456f885957776f  ./camera/system/elish-sensors-resume.service
 fd1f71388f90f31b939a711c5ab3f0e6400ad4f1667cf69f1b6d9249e6e86492  ./docs/DEVICE-DATA-EXTRACTION.md
 f5cb57b8d9a9c7db93b391cc4e1b77f270ade15e1ac9765d155b11b2a4f2db5e  ./docs/HARDENING.md
-33ffad85fd3288558be310ac07367473d6b3864615bb3542e917f885527a6e99  ./docs/HARDWARE-STATUS.md
-7538c33725283c6873bc00dc9d9e7b8728c66bf39d690e3af5ac1ca814633e4e  ./docs/HISTORY.md
+8b167365ac65f4e4a106301aa9e847782f44d9b86811a7974ce8ae7b2c6456cd  ./docs/HARDWARE-STATUS.md
+e3093223fcfc57615d6e80ef29947d4c5a0cb51c36c280595cf0c4e4b388461a  ./docs/HISTORY.md
 be3ebf43805e8ec12d3abe81f9fc87b95a0cb7c4c0e5da883b9b7b14ceee3f18  ./docs/KERNEL-UPGRADE-RISK.md
-2b48435122eb9923c6fd95c544033cbb8017a9268cf63fea3c8b250f1ecec7a9  ./docs/TODO.md
+0b2f8e51f484f3ad26f1bdd83ed5a31d7d584bbbc99d1b2c72f8d73803b3975b  ./docs/TODO.md
 2974a37f07817077c6b7607fbec1b775a3803bae3129d0ec5e4288fd9e1116e0  ./docs/UPGRADE-IMPACT-ALL.md
 73b921ea897b6b7f0a690a9535b373787d343f711f93027fa85383e284e16a4b  ./fingerprint/INSTALL.md
 184d026eb0e302778de7447ea6936ee8106449b8f9a2df779bc967c52528fe6b  ./fingerprint/MANIFEST.md
@@ -206,10 +206,10 @@ ed782c635c08da1cbf64a666796be5a53bd545f01d7e2c14648770d46bca55cf  ./kernel/ARMBI
 2df63813f3e17f6e6a0ef0163dd3ee674b683bd8bfbd6480c34ecdb5a4ddd93f  ./kernel/CHARGER-RESUME.md
 dc74b600ad852e9b66e96446830fe86cffc89fb6b7194e08751f9e6ea55997de  ./kernel/INTEGRATION.md
 98042960e1c16afd40969f3397bc2964536ad156ae04a058785ea40cbb18511c  ./kernel/PINCTRL-LPASS.md
-4f29f09358f81be7c0458375695dc8cc81531ddaaeb0cc72303330f6a4fb65d3  ./kernel/README.md
+e4a305679d30925657e55839d785d632da1232336192bb0e6980b5d04b4b99fa  ./kernel/README.md
 2f77e584aef67fed3fde85ae7b751a3b06c56e2a5e88cb507e2c1845eed10b54  ./kernel/boot/README.md
 0b280f978a0c4f0d35dbedc69b6cdfbee89c802f533686e81c94ff301c678e58  ./kernel/boot/zz-update-abl-kernel
-432efaacfbca2debb60e1ce6f85402510e88e9469d820590c2d61fca807db5aa  ./kernel/build-and-install.sh
+510b8b6ae9e33e83b123df944dd69574748a44e958aa45a559834228b50c4465  ./kernel/build-and-install.sh
 562918d0ad7cb7ce050fe67eeaf5e04a6aff69b052240629a9f5d4be04cc567c  ./kernel/compat-check.sh
 1b5327e2a7fbffaf79c4067e47483349eb4dd79613914f6f1bdf9cb254ca7d04  ./kernel/config-used-6.18.44
 309e718fbe2621d2578a708516b75a7356801cc1d0e3b34ba0a4e8b8e97f1e4f  ./kernel/dtb/README.md
@@ -255,6 +255,7 @@ b40554ac42d7d79730575a945c446311f7d8e4d66e261fcb2822f26add6151b4  ./kernel/patch
 22c2fd5614f781d226cdaa1ee8fc8a0d8ee01a388955db0005faa5241fe86e41  ./kernel/patches/0020-bq2597x-gate-pump-on-vbus.patch
 dbba348f8cfb9089c12df4336912a288989bb44ae6281b4afdb0164aa5e9b46e  ./kernel/patches/0021-smb5-allow-qc-9v-adapter.patch
 8a0248f2ca6a483bd77fc06aa27f77ed9fffdc96697b2da0c8e37eea019b43b3  ./kernel/patches/0022-smb5-qc-5v-fallback-high-soc.patch
+4e394a39bffdb8356b371d8a90bb633616dd9cb54016a5ad0e22951e06583dda  ./kernel/patches/0023-smb5-force-9v-on-qc-restore.patch
 565239342ed5057582788d1504e8659b78210737583ada361c2641ec9826069e  ./kernel/patches/fastrpc.c.modified
 0177eded9c508698f09e668f5071b85fa5d94a3fbf0d73d443ca90e5bc7350e7  ./kernel/patches/fingerprint/fp-spi-0e58919b03.patch
 f8aa6a4e7917cc4d0606e2156fa792c5e07e171399de00ea92a3a8ef4b63a511  ./kernel/patches/fingerprint/fp-spi-3810e86814.patch
