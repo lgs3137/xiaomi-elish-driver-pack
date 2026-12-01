@@ -50,8 +50,8 @@ Linux 侧是精简 SMB5 + 独立 TCPM，原驱动没有这个 legacy 复位，�
 ## 限制
 
 - 之后 `0014/0015` 修复了 bq2597x probe/门控，master/slave `present=1` 并参与 9V 充电；
-  `0018` 又打开了 A 口 QC（~20W）。本文件只记录 Type-C legacy/resume 卡死修复；快充现状见
-  `docs/HARDWARE-STATUS.md` 与 `PATCHES.md` 0010–0018。
+  `0018` 曾打开 A 口 QC（~20W），已于 2026-12-01 回滚。本文件只记录 Type-C legacy/resume 卡死修复；快充现状见
+  `docs/HARDWARE-STATUS.md` 与 `PATCHES.md` 0010–0017 + 0020。
 - 该修复针对 **suspend/resume 后充电卡死**，不改变 TCPM 的 `power_role` 显示。
 - 不要把 `.config` 的 `CONFIG_LOCALVERSION` 去掉；模块 ABI 必须保持
   `6.18.44-current-sm8250`。
