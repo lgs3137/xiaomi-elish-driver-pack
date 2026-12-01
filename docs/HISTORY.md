@@ -249,6 +249,10 @@
   9V/泵退出后主充只拿到 5V/0.3A；慢充从不进 HVDCP，所以正常。0022 在 SoC≥90% 时关闭
   HVDCP、`USBIN_ADAPTER_ALLOW_CFG=5V`、`FORCE_5V` 并重跑 APSD，回到旧内核的 5V 主充路径；
   低于 88% 再恢复 QC。已写入 boot_b，待重启验证。
+- **低电量恢复仍 5V（0023，2026-12-01）**：夜间掉到 73% 后插回 QC，日志有
+  `SoC below 88%: QC HVDCP restored`，但 VBUS 仍是 4.3–5V、只有 ~0.44A。原因是恢复路径
+  只重新打开 HVDCP/清 FORCE_5V，没有向充电头重新请求 9V；QC 头保持 5V 契约。0023 在恢复时
+  同时置 `FORCE_9V`（并清 `FORCE_5V`），强制 QC 头回到 9V；已写入 boot_b，待重启验证。
 - **PPS 服务高电量修复（同日）**：`tcpm-source-psy/usb_type` 在本内核是
   `[C] PD PD_PPS`，旧代码取方括号里的 `C` 当活动类型，服务因此从不激活 PPS；
   且 `SOC_MAX=88` 会在 90% 前退出。现在显式识别 `PD_PPS`/`PD`，90% 以上保持
