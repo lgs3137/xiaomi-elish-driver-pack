@@ -1,6 +1,6 @@
 # 合并升级影响评估（传感器 + 指纹 + GNSS + 相机/闪光灯）
 
-> **更新**：2026-11-21（按 release #15 状态复核；内核补丁含 0004/0009/0010；2026-11-30 追加 0018 HVDCP/QC 与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。
+> **更新**：2026-11-21（按 release #15 状态复核；内核补丁含 0004/0009/0010；`RT_GROUP_SCHED_DEFAULT_DISABLED=y`（A 口 QC 已于 2026-12-01 回滚））。
 > 针对"多套功能共用一次内核/DTB/boot 镜像"的合并包。传感器侧详细频率分析见
 > `../sensors/docs/UPGRADE-IMPACT.md`；本文件补充指纹与合并影响。
 >

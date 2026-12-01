@@ -66,12 +66,12 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | Kernel | fastrpc SDSP VMID / sensors-PD, QSEECOM/TEE, mdt_loader, qcom_scm, goodix_fp_spi | ✅ | Fingerprint/sensor kernel layer |
 | Kernel | LPASS pinctrl clock-timeout defer (pogo keyboard/USB random failures) | ✅ | Stand-alone patch `kernel/patches/0002-…` |
 | Kernel | SMB5 Type-C legacy/100 mA resume hang | ✅ | Verified with 3 suspend/resume cycles with charger attached |
-| Kernel | SMB5 HVDCP/QC (`0018`, A-port QC2.0/3.0) | ✅ | Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
+| Kernel | A-port QC (`0018`, 2026-11-30) | ⚠️ Reverted | mainline SMB5 HVDCP handshake never completes; QC patches (0018/0019/0021~0024) reverted, A-port now plain 5 V charging |
 | Kernel | Android container prerequisite (binderfs, 2026-11-24) | ✅ | `CONFIG_ANDROID_BINDERFS=y` enabled; the Waydroid container and Android images are **not shipped** and not validated (out of scope, not a kernel limitation) |
 | System | Display/touch/pen/hall/battery/audio/Wi-Fi/BT/USB HID/GPU/UFS/PCIe/Venus | ✅ | All validated; **audio fixed on 2026-11-13** (PulseAudio/WirePlumber PCM contention; see `docs/HARDWARE-STATUS.md`) |
 | System | Screen orientation / tablet mode / auto-rotate configuration | ✅ | `tablet_mode=on/off/auto`, `rebuild_mode`; optional `tablet-mode/` component (Quick Settings switch + uinput virtual hall) works without a cover; the mount matrix comes from the `81-libssc` udev rule |
 | System | Pogo keyboard after suspend/resume | ✅ | HID-hang workaround (default `pogo/` component): every wake pulses the keyboard reset GPIO (TLMM 141) 3 s after resume; keyboard re-enumerates in ~1–1.5 s. **Do not** use `authorized`/`USBDEVFS_RESET`/controller rebind |
-| System | Charging | ✅ | 5 V / PD 9 V / bq2597x dual pumps (~18–20 W at the battery), PPS 11 V (~20.5 W at 50–56 %), A-port QC2.0/3.0 (`0018`, ~20 W) all work; 66 W, 5 V 1.5 A and thermal limits are under Hardware limitations |
+| System | Charging | ✅ | 5 V / PD 9 V / bq2597x dual pumps (~18–20 W at the battery), PPS 11 V (~20.5 W at 50–56 %) (A-port QC reverted) all work; 66 W, 5 V 1.5 A and thermal limits are under Hardware limitations |
 | — | 5G variant | — | This unit is Wi-Fi only (5G variant is outside this package's test scope; other misc hardware is absent on all variants) |
 
 The authoritative hardware baseline is [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md).
@@ -171,7 +171,7 @@ clean boot; sleep tests include 10-hour-class sleeps.
 | 5 V mode | keeps the conservative 1.5 A; restored on unplug |
 | bq2597x dual pumps (`0014–0015`) | probe/notifier fix makes master/slave **present=1** and they charge in parallel at 9 V; battery **~18–20 W** at low SoC; pumps are disabled when SoC ≥96 % to avoid overcharge |
 | PPS keep-alive (`pps-charger/`, optional) | PPS APDO added to the sink caps (DTB `6d1cb494…`); the local charger has a **~13 s PPS watchdog** and sends a hard reset unless the request is refreshed, so the service re-sends it every **8 s** (11 V held 2 min without a reset); ~20.5 W at the battery at 50–56 % (fixed 9 V ≈ 18.9 W, +8 %), short test 11 V/4 A reached 23.5 W+; reverts to 9 V at ≥41.5 °C |
-| A-port QC2.0/3.0 (`0018`, 2026-11-30) | `USBIN_OPTIONS_1_CFG` enables HVDCP/HVDCP autonomous/no-auth QC3; Baseus BS-QC3CN001 A-port: VBUS 8.56 V, ~18.7 W at the battery (~20 W input); `usb_type` stays DCP (QC bypasses TCPM) |
+| A-port QC (`0018`, 2026-11-30, reverted) | mainline SMB5 HVDCP handshake never completes; QC patches (0018/0019/0021~0024) reverted, A-port now plain 5 V charging |
 | Remaining | 66 W would need the vendor 11 V/6 A proprietary handshake + pump coordination; JEITA current limiting (`docs/TODO.md` §1) |
 
 ### Combined self-check (`install/check-all.sh`, 2026-11-21)

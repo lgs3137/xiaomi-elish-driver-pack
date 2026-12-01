@@ -1,7 +1,7 @@
 # 版本与校验值（合并包 BOM）
 
 > 本包不含编译产物/固件；下列 sha256/md5 用于安装后交叉核对。
-> **本版基线：2026-11-30**（内核构建 #5 + 0009 睡眠修复 + 0010–0018 充电/快充（含 0018 A 口 QC）+ `RT_GROUP_SCHED_DEFAULT_DISABLED=y`；联合 DTB 含 Hi556 与 PPS APDO；用户态默认组件 `pogo/` 等）。
+> **本版基线：2026-12-01**（内核构建 + 0009 睡眠修复 + 0010–0017 充电/快充 + 0020 泵 VBUS 门控 + `RT_GROUP_SCHED_DEFAULT_DISABLED=y`；A 口 QC 已回滚；联合 DTB 含 Hi556 与 PPS APDO；用户态默认组件 `pogo/` 等）。
 > 历史版本记录见 `docs/HISTORY.md`。
 
 ## 内核
@@ -25,7 +25,7 @@
 | 泵 SoC 门控（0015） | `kernel/patches/0015-bq2597x-soc-gated-charging.patch`（≥96% 关闭泵、<96% 恢复、每 30s 复查） |
 | 电池状态（0016） | `kernel/patches/0016-bq27xxx-discharging-status.patch`（放电优先于 FC 满电标志；修复 100% 拔线仍显示 Full/充电） |
 | 唤醒电源键（0017） | `kernel/patches/0017-pwrkey-post-resume-grace.patch`（resume 后 6s 内丢弃电源键事件，防连按反复 suspend） |
-| A 口 QC（0018） | `kernel/patches/0018-smb5-hvdcp-apsd-retry.patch`（打开 HVDCP/HVDCP autonomous/no-auth QC3；APSD 重试 6×200ms；倍思 BS-QC3CN001 实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP） |
+| A 口 QC（0018，已回滚） | 2026-12-01 整体回滚（SMB5 HVDCP 握手在主线上无法完成，需完整下游 `qpnp-smb5` 状态机）；A 口现为普通 5V 充电 |
 | 内核集成 | `kernel/include/`（3 头文件）+ `kernel/INTEGRATION.md`；权威系列补丁 `kernel/patches/fingerprint/qseecom-tee-series.patch`（14 文件） |
 | boot hook 参考 | `kernel/boot/zz-update-abl-kernel`（系统 hook 副本）；统一用 `kernel/update-boot-image.sh` |
 | QCOM_MDT_LOADER Kconfig | `kernel/patches/0003-qcom-mdt-loader-user-selectable.patch` |
@@ -157,7 +157,7 @@ md5 `51c3b3bef20a76d386a516dfbcc72b68`（7,633,828 B）。
 - s2idle：0009 已合入；打补丁内核自 11-19 起共 20 次（含 10h47m / 5h50m 长睡）0 次 PDM/崩溃。
 - 快充（0010+0012–0015）：PD 9V/PPS 充电器下，低电量（55–66%）电池侧 **~18–20W**（SMB5 单路 ~15W + bq2597x 双泵并联）；可选 `pps-charger/` 用 11V keep-alive 到 **~20.5W（+8%）**（50–56% 电量，41.5°C 回退）；
   高电量按分段曲线降档（90% 时约 1.5A→0.75A），**不再在 83% 提前报 Full**，可继续充到高电量；
-  充电中电池温度 ≤40°C。A 口 QC（0018）：倍思 BS-QC3CN001 实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W），`usb_type` 仍 DCP。PPS 11V 已由 `pps-charger/` 接；27W/66W 原厂协议未接。
+  充电中电池温度 ≤40°C。A 口 QC（0018~0024）已于 2026-12-01 回滚，A 口现为普通 5V 充电。PPS 11V 已由 `pps-charger/` 接；27W/66W 原厂协议未接。
 - pogo 键盘（2026-11-22）：`pogo/` 默认组件；唤醒后 +3s 脉冲 TLMM 141 复位键盘，实测手动 2 次恢复
   （Device 002→003、003→004）+ 3 轮 `systemctl suspend`/RTC 自动唤醒 hook 全部按 +3s 触发、无死机；
   每次唤醒键盘重枚举 ~1–1.5s。

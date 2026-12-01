@@ -4,6 +4,17 @@
 > 当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为准，未完成项见 [`TODO.md`](TODO.md)；
 > 安装/校验/协议细节见各子包文档。文中日期为事件发生时间。
 
+## 2026-12-01 — A 口 QC 回滚（0018~0024）
+
+- **结论**：A 口 QC 在 mainline 充电驱动上无法稳定工作。PMIC 复位后 SMB5 的 HVDCP 握手再也无法完成：
+  `APSD_RESULT` 恒为 `OCP`、`APSD_STATUS` 无 `QC_CHARGER_BIT`、`CMD_HVDCP_2` 写 `FORCE_9V` 读回 0，
+  冷启动/拔插/低电量（25%）均复现。即使用 11-30 能出 8.56V 的同一份 0018 配置、或 11-30 当时的
+  `#5` 内核，也无法再触发 9V。硬件本身正常（Android 下同一头/线可 9V）。
+- **处置**：回滚 QC 补丁 `0018/0019/0021~0024`，恢复 pre-QC 的充电驱动；保留 `0020`（bq2597x 泵
+  仅 VBUS≥6.5V 启用，5V 下不拖累主充，9V/PD 仍正常）。A 口恢复普通 5V 充电（实机确认正常）。
+- **教训**：主线上仅开 `HVDCP_EN` 等寄存器位补不出下游 `qpnp-smb5` 的 HVDCP 状态机；整体移植
+  （voter/revid/bus/usbpd 等依赖 + OEM 定制剥离）是数周级工程。
+
 ## 2026-11-30 — A 口 QC 20W、RT 组调度/keyd、控制台静音与启动方向修复
 
 - **A 口充电头 20W（QC）**：`0018-smb5-hvdcp-apsd-retry.patch` 在
