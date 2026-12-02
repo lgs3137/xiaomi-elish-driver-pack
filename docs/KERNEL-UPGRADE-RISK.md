@@ -3,7 +3,7 @@
 > **文档更新**：2026-11-21。结论基于 2026-11-13 的实测数据（GitHub 提交 churn + 把包内补丁对
 > `armbian/linux@linux-6.18.y` HEAD 与 mainline `v6.19` 做 `patch --dry-run`）；churn/dry-run 为
 > 该日快照。2026-11-21 新增的 `0009`（fastrpc listener `PF_NOFREEZE`，睡眠死机修复）与 `0010`（SMB5 PD 快充）尚未纳入该次
-> dry-run，升级时与 `0001` 同文件一并复核（见 §2）。2026-11-30 新增 `0018`（SMB5 HVDCP/QC，A 口 ~20W）；
+> dry-run，升级时与 `0001` 同文件一并复核（见 §2）。A 口 QC（0018/0019/0021~0024）已于 2026-12-01 回滚；
 > 升级后必须保留 `config-used` 的 `CONFIG_RT_GROUP_SCHED_DEFAULT_DISABLED=y`，否则 cgroup v2 下 root/keyd 的
 > `SCHED_RR` 会被拒、keyd 2.6.0 起不来。
 > 工具：`kernel/compat-check.sh`（只读，见文末）。

@@ -1,7 +1,7 @@
 # 补丁与配置修改总清单（合并包）
 
 本包所有代码修改以补丁/源码文件形式提供；**不含编译产物、固件**。
-状态基线：2026-11-30（内核 #5，含 0018 HVDCP/QC 与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。历史演进见 `docs/HISTORY.md`。
+状态基线：2026-12-01（内核已回滚 A 口 QC，保留 0010–0017 快充/充电改进、0020 bq2597x 泵 VBUS 门控与 `RT_GROUP_SCHED_DEFAULT_DISABLED=y`）。历史演进见 `docs/HISTORY.md`。
 
 ## 一、内核（多项目共用一次构建，详见 `kernel/README.md`）
 
@@ -123,15 +123,13 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
 - **实测**：唤醒后 6 秒内的连按不再触发 suspend；9 秒后按电源正常睡眠。参数可实时写
   `/sys/module/pm8941_pwrkey/parameters/wake_ignore_ms`（0 关闭）。
 
-### 9e. A 口 QC 快充（0018，2026-11-30）
+### 9e. A 口 QC 快充（0018，2026-11-30）—— 已于 2026-12-01 回滚
 
-- **问题**：`USBIN_OPTIONS_1_CFG` 只开了 `BC1P2_SRC_DETECT`，HVDCP 关闭；A 口 QC3.0 头
-  （倍思 BS-QC3CN001）只被当成 5V DCP，VBUS 不升压，`usb_type=DCP` / 1.95A 慢充。
-- **修复**：`0018-smb5-hvdcp-apsd-retry.patch` 打开 `HVDCP_EN`、`HVDCP_AUTONOMOUS_MODE_EN`、
-  `HVDCP_NO_AUTH_QC3`；APSD 重试 6×200ms、rerun 延时 2s、`Apsd not ready` 降为 debug；
-  APSD 成功后再补一次 `fcc_work`，避免 QC 晚到 9V 时 FCC 仍停在 1.5A。
-- **实测**：VBUS 8.56V、FCC 6A、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP
-  （QC 不经过 TCPM，`tcpm-source-psy` 仍 5V 是正常的）。
+- 曾用 `0018-smb5-hvdcp-apsd-retry.patch` 打开 `HVDCP_EN/AUTONOMOUS/NO_AUTH_QC3`，11-30 实测
+  倍思 A 口 VBUS 8.56V（~18.7W）。但后续 PMIC 复位后在主线上再也无法完成 SMB5 HVDCP 握手
+  （APSD 恒为 OCP、`QC_CHARGER_BIT=0`、`FORCE_9V` 读回 0），冷启动/拔插/低电量均复现。
+- **结论**：主线上仅靠寄存器开关补不出下游 `qpnp-smb5` 的 HVDCP 状态机，QC 补丁（0018/0019/
+  0021~0024）已整体回滚，A 口恢复普通 5V 充电。详见 `kernel/README.md` 与 `docs/HISTORY.md`。
 
 ### 10. 内核集成与 initramfs hook（不是驱动补丁，但缺了会编译失败/破坏不变量）
 

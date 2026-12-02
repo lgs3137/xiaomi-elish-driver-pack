@@ -62,7 +62,7 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `patches/0011-charger-taper-stepdown.patch` | 高电量/异常时对半降充电电流 |
 | `patches/0012-charger-soc-step-charging.patch` | 按电量分段的充电曲线（6A/4A/2.5A/1.5A/1A/0.5A） |
 | `patches/0013-charger-ignore-fullon-flag.patch` | 忽略 FULL_ON 正常标志，只对真 inhibit/terminate 降档 |
-| `patches/0014–0018-*.patch` | bq2597x probe/SoC 门控、bq27xxx 放电状态、电源键唤醒抑制、A 口 QC（HVDCP；倍思 BS-QC3CN001 实测 ~20W） |
+| `patches/0014–0017-*.patch` + `0020` | bq2597x probe/SoC 门控、bq27xxx 放电状态、电源键唤醒抑制、泵 VBUS 门控（A 口 QC 已于 2026-12-01 回滚） |
 | `include/` | 指纹驱动必需的 3 个内核头文件 |
 | `INTEGRATION.md` | 头文件 + drivers/tee Kconfig/Makefile 集成步骤 |
 | `initramfs/` | 修复版 initramfs hook + 安装脚本（防止 SLPI 固件进 initramfs） |

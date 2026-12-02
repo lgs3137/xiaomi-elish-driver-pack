@@ -4,6 +4,17 @@
 > 当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为准，未完成项见 [`TODO.md`](TODO.md)；
 > 安装/校验/协议细节见各子包文档。文中日期为事件发生时间。
 
+## 2026-12-01 — A 口 QC 回滚（0018~0024）
+
+- **结论**：A 口 QC 在 mainline 充电驱动上无法稳定工作。PMIC 复位后 SMB5 的 HVDCP 握手再也无法完成：
+  `APSD_RESULT` 恒为 `OCP`、`APSD_STATUS` 无 `QC_CHARGER_BIT`、`CMD_HVDCP_2` 写 `FORCE_9V` 读回 0，
+  冷启动/拔插/低电量（25%）均复现。即使用 11-30 能出 8.56V 的同一份 0018 配置、或 11-30 当时的
+  `#5` 内核，也无法再触发 9V。硬件本身正常（Android 下同一头/线可 9V）。
+- **处置**：回滚 QC 补丁 `0018/0019/0021~0024`，恢复 pre-QC 的充电驱动；保留 `0020`（bq2597x 泵
+  仅 VBUS≥6.5V 启用，5V 下不拖累主充，9V/PD 仍正常）。A 口恢复普通 5V 充电（实机确认正常）。
+- **教训**：主线上仅开 `HVDCP_EN` 等寄存器位补不出下游 `qpnp-smb5` 的 HVDCP 状态机；整体移植
+  （voter/revid/bus/usbpd 等依赖 + OEM 定制剥离）是数周级工程。
+
 ## 2026-11-30 — A 口 QC 20W、RT 组调度/keyd、控制台静音与启动方向修复
 
 - **A 口充电头 20W（QC）**：`0018-smb5-hvdcp-apsd-retry.patch` 在
@@ -253,6 +264,10 @@
   `SoC below 88%: QC HVDCP restored`，但 VBUS 仍是 4.3–5V、只有 ~0.44A。原因是恢复路径
   只重新打开 HVDCP/清 FORCE_5V，没有向充电头重新请求 9V；QC 头保持 5V 契约。0023 在恢复时
   同时置 `FORCE_9V`（并清 `FORCE_5V`），强制 QC 头回到 9V；已写入 boot_b，待重启验证。
+- **首次低电量仍 5V（0024，2026-12-01）**：重启到 #10 后在 74% 插入 QC，仍是 4.36V/0.43A。
+  原因：`qc_5v_fallback` 初始为 false，0023 的恢复分支不会执行；只有从 90% 降下来才会强制 9V。
+  0024 在首次 `taper_band < 0`（开机/插拔后的第一轮）且 SoC<88% 时也调用恢复逻辑置
+  `FORCE_9V`；已写入 boot_b，待重启验证。
 - **PPS 服务高电量修复（同日）**：`tcpm-source-psy/usb_type` 在本内核是
   `[C] PD PD_PPS`，旧代码取方括号里的 `C` 当活动类型，服务因此从不激活 PPS；
   且 `SOC_MAX=88` 会在 90% 前退出。现在显式识别 `PD_PPS`/`PD`，90% 以上保持

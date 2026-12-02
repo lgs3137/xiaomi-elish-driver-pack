@@ -59,12 +59,12 @@
 | 内核 | fastrpc SDSP VMID/sensors-PD、QSEECOM/TEE、mdt_loader、qcom_scm、goodix_fp_spi | ✅ | 指纹/传感器内核层 |
 | 内核 | LPASS pinctrl clock-timeout defer（pogo 键盘/USB 随机失效） | ✅ | 独立补丁 `kernel/patches/0002-…` |
 | 内核 | SMB5 Type-C legacy/100mA resume 卡死 | ✅ | 带充电器 3 轮 suspend/resume 验证 |
-| 内核 | SMB5 HVDCP/QC（`0018`，A 口 QC2.0/3.0） | ✅ | 倍思 BS-QC3CN001 A 口实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
+| 内核 | A 口 QC（`0018`，2026-11-30） | ⚠️ 已回滚 | 主线 SMB5 HVDCP 握手无法完成，QC 补丁（0018/0019/0021~0024）整体回滚；A 口现为普通 5V 充电 |
 | 内核 | Android 容器前置（binderfs，2026-11-24） | ✅ | 内核已启用 `CONFIG_ANDROID_BINDERFS=y`；Waydroid 容器/Android 镜像不随包、未在本机验证（不在本包范围，非内核限制） |
 | 系统 | 显示/触摸/笔/霍尔/电池/音频/WiFi/BT/USB 键鼠/GPU/UFS/PCIe/Venus | ✅ | 均实测可用；**音频已修复**（2026-11-13，PulseAudio/WirePlumber PCM 争用，见 `docs/HARDWARE-STATUS.md`） |
 | 系统 | 屏幕方向/平板模式/自动旋转配置 | ✅ | `tablet_mode=on/off/auto`、`rebuild_mode`；无保护套可用可选组件 `tablet-mode/`（控制中心开关 + uinput 虚拟霍尔）；方向矩阵由 `81-libssc` udev 规则提供 |
 | 系统 | 睡眠唤醒后 pogo 键盘 | ✅ | 唤醒后 HID 假死已有默认组件 `pogo/` 规避：每次唤醒 +3s 自动脉冲键盘 reset GPIO（TLMM 141），键盘重枚举 ~1–1.5s 后恢复；**不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器 |
-| 系统 | 充电 | ✅ | 5V / PD 9V / bq2597x 双泵（电池侧 ~18–20W）、PPS 11V（50–56% 电量 ~20.5W）、A 口 QC2.0/3.0（`0018`，~20W）均已打通；66W、5V 档 1.5A、温度限制见「硬件限制」 |
+| 系统 | 充电 | ✅ | 5V / PD 9V / bq2597x 双泵（电池侧 ~18–20W）、PPS 11V（50–56% 电量 ~20.5W）、（A 口 QC 已回滚）均已打通；66W、5V 档 1.5A、温度限制见「硬件限制」 |
 | — | 5G 版本 | — | 本机为 WiFi 版（5G 变体不在本包测试范围；其余杂项硬件所有型号均无） |
 
 完整硬件基线见 [`docs/HARDWARE-STATUS.md`](docs/HARDWARE-STATUS.md)。
@@ -162,7 +162,7 @@
 | 分段充电（`0011–0013`） | <70% 6A、70–80% 4A、80–88% 2.5A、88–93% 1.5A、93–97% 1A、≥97% 0.5A；**提前 Full 已修复**（89–92% 仍继续充电，不再卡在 83%） |
 | bq2597x 双泵并联（`0014–0015`） | 修 probe 时序后 master/slave **present=1**、9V 下参与充电；低电量电池侧 **~18–20W**（比 SMB5 单路 +3–5W）；满电 ≥96% 自动关闭泵（防过充） |
 | PPS keep-alive（`pps-charger/`，可选） | sink PDO 已加 PPS APDO（DTB `6d1cb494…`）；本机充电头 PPS 有 **~13s 看门狗**会 hard reset，服务每 **8s** 重发请求即可稳定保持；11V 分档后 50–56% 电量电池侧 **~20.5W**（固定 9V 约 18.9W，+8%）；**≥88% 或 SMB5 报 `Full` 但未满时退出 PPS**，回 9V 由 SMB5 涓流/分段曲线充到 100%；温度 ≥41.5°C 同样回退 |
-| A 口 QC2.0/3.0（`0018`，2026-11-30） | `USBIN_OPTIONS_1_CFG` 打开 HVDCP/HVDCP autonomous/no-auth QC3；倍思 BS-QC3CN001 A 口实测 VBUS 8.56V、电池侧 ~18.7W（输入 ~20W）；`usb_type` 仍 DCP（QC 不经 TCPM） |
+| A 口 QC（`0018`，2026-11-30，已回滚） | 主线 SMB5 HVDCP 握手无法完成，QC 补丁（0018/0019/0021~0024）整体回滚；A 口现为普通 5V 充电 |
 | 满电拔线状态（`0016`） | 电流方向优先于 `FC` 满电标志：100% 拔线立即显示放电，不再误报“已充满/充电中”；充电到 100% 仍正常显示 FULL |
 | 剩余 | 66W 需原厂 11V/6A 私有协议 + 泵协同；JEITA 限流曲线（`docs/TODO.md` §1） |
 
