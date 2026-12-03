@@ -165,7 +165,8 @@ Airoha AG3335 GNSS 子包（2026-11-12 打通，2026-11-13 室外真实定位验
 | `elish-mic-record` | 录音包装器（默认设备即可；通常不用） |
 | `asound.conf` | 默认 PCM：播放 `hw:0,0` / 采集 `hw:0,1`（`type asym`；已存在则备份后覆盖） |
 | `systemd/elish-mic-path.service` | 开机应用一次 setup（声卡晚到时自动等待） |
-| `install.sh` / `uninstall.sh` / `verify.sh` | 安装（命令+服务+asound.conf）/卸载（含恢复 asound.conf）/校验（同时播放+录音） |
+| `elish-sound-recover` + `systemd/elish-sound-recover.service` | 启动时序兜底：30s 内无声卡先重新触发 probe，仍失败按策略自动重启（配置见 `default/elish-sound-recover`） |
+| `install.sh` / `uninstall.sh` / `verify.sh` | 安装（命令+服务+asound.conf+兜底）/卸载（含恢复 asound.conf）/校验（同时播放+录音） |
 
 ## torch/（可选组件，默认不装）
 
@@ -221,5 +222,5 @@ helper 源码复用 `camera/elish-camera/tools/tablet_mode_switch.c`（uinput �
 
 ## 统计
 
-**375 个文件；源文件合计约 2.63 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
-唯一二进制是已合并 Hi556、WCD938x 采集与 MultiMedia2 FE 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（375 条，`sha256sum -c` 通过）。
+**378 个文件；源文件合计约 2.63 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
+唯一二进制是已合并 Hi556、WCD938x 采集与 MultiMedia2 FE 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（378 条，`sha256sum -c` 通过）。

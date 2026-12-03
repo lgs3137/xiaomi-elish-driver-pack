@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover elish sound card if it failed to probe at boot
+After=sound.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/elish-sound-recover
+[Install]
+WantedBy=multi-user.target

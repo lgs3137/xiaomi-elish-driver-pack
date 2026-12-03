@@ -10,16 +10,18 @@ need_root
 
 step "1) 停用并删除开机服务"
 if [ "$DRY_RUN" = 1 ]; then
-    echo "    DRY: systemctl disable --now elish-mic-path.service"
-    echo "    DRY: rm -f /etc/systemd/system/elish-mic-path.service"
+    echo "    DRY: systemctl disable --now elish-mic-path.service elish-sound-recover.service"
+    echo "    DRY: rm -f /etc/systemd/system/elish-mic-path.service /etc/systemd/system/elish-sound-recover.service"
 else
     systemctl disable --now elish-mic-path.service 2>/dev/null || true
-    rm -f /etc/systemd/system/elish-mic-path.service
+    systemctl disable --now elish-sound-recover.service 2>/dev/null || true
+    rm -f /etc/systemd/system/elish-mic-path.service /etc/systemd/system/elish-sound-recover.service
     systemctl daemon-reload
 fi
 
 step "2) 删除命令"
 run rm -f /usr/local/bin/elish-mic-setup /usr/local/bin/elish-mic-off /usr/local/bin/elish-mic-record
+run rm -f /usr/local/sbin/elish-sound-recover
 
 step "3) 恢复 /etc/asound.conf"
 if [ -f /etc/asound.conf.bak-elish ]; then

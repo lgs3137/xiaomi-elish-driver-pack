@@ -12,6 +12,8 @@
 | `elish-mic-off` | 关闭采集通路（隐私/省电；**不影响播放**） |
 | `elish-mic-record` | 录音包装器（用默认设备；通常不需要，直接 `arecord` 即可） |
 | `systemd/elish-mic-path.service` | 开机应用一次 `elish-mic-setup`（声卡晚到时自动等待） |
+| `elish-sound-recover` + `systemd/elish-sound-recover.service` | 启动时序兜底：开机 30s 内没有声卡时先重新触发 probe，仍失败按策略自动重启（可配置） |
+| `default/elish-sound-recover` | 兜底配置：`WAIT_SEC` / `AUTO_REBOOT` / `MIN_INTERVAL_MIN` |
 | `asound.conf` | 默认 PCM：播放 `hw:0,0` / 采集 `hw:0,1`（`type asym`） |
 | `install.sh` / `uninstall.sh` / `verify.sh` | 安装 / 卸载 / 校验（含同时播放+录音测试） |
 
@@ -60,6 +62,20 @@ amixer -c 0 cset numid=<MultiMedia2 Mixer TX_CODEC_DMA_TX_3> 1
 ```bash
 elish-mic-off        # 关闭采集通路，播放不受影响
 elish-mic-setup      # 需要时再打开（或 systemctl restart elish-mic-path）
+```
+
+## 启动时序兜底（偶发无声卡）
+
+个别启动里 ADSP/APR 服务（`service@4/7`）晚到，`va_macro` 拿不到 `q6afecc` 时钟，
+deferred probe 卡住不再重试，整卡不出现（`--- no soundcards ---`，重启可恢复）。
+`elish-sound-recover.service` 在开机 30s 后检查 `/proc/asound/card0`：
+先重新触发 macro/声卡 probe（`drivers_probe`，不碰 soundwire 以免 probe 卡总线），
+仍失败则按 `/etc/default/elish-sound-recover` 自动重启（默认开，15 分钟内不重复），
+日志 `/var/log/elish-sound-recover.log`。
+
+```bash
+sudo /usr/local/sbin/elish-sound-recover     # 手动跑一次
+# 只记录不重启：把 /etc/default/elish-sound-recover 的 AUTO_REBOOT 改成 0
 ```
 
 ## 排错

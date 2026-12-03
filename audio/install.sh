@@ -46,11 +46,18 @@ else
     warn "找不到 amixer（alsa-utils）"
 fi
 
-step "1) 安装命令与开机服务"
+step "1) 安装命令、开机服务与声卡兜底"
 for f in elish-mic-setup elish-mic-off elish-mic-record; do
     run install -m 0755 "$A/$f" "$BIN/$f"
 done
+run install -m 0755 "$A/elish-sound-recover" /usr/local/sbin/elish-sound-recover
 run install -m 0644 "$A/systemd/elish-mic-path.service" "$UNIT"
+run install -m 0644 "$A/systemd/elish-sound-recover.service" /etc/systemd/system/elish-sound-recover.service
+if [ -f /etc/default/elish-sound-recover ]; then
+    log "/etc/default/elish-sound-recover 已存在，保留现有配置"
+else
+    run install -m 0644 "$A/default/elish-sound-recover" /etc/default/elish-sound-recover
+fi
 
 step "2) 默认 PCM（播放 hw:0,0 / 采集 hw:0,1）"
 if [ -f /etc/asound.conf ]; then
@@ -67,10 +74,11 @@ fi
 
 if [ "$DRY_RUN" = 1 ]; then
     printf '    DRY: systemctl daemon-reload\n'
-    printf '    DRY: systemctl enable --now elish-mic-path.service\n'
+    printf '    DRY: systemctl enable --now elish-mic-path.service elish-sound-recover.service\n'
 else
     systemctl daemon-reload
     systemctl enable --now elish-mic-path.service
+    systemctl enable elish-sound-recover.service
 fi
 
 if [ "$SELFTEST" = 1 ]; then
