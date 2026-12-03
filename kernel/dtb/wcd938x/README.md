@@ -29,7 +29,11 @@
    / `drive-strength=16` / `output-high`）。
 4. `swr1` 下加 `wcd9380-rx@0,4`，`swr2` 下加 `wcd9380-tx@0,3`
    （`compatible="sdw20217010d00"`，`rx-port-mapping=<1 2 3 4 5>`，
-   `tx-port-mapping=<2 3 4 5>`）。
+   `tx-port-mapping=<2 3 4 5>`）。**同时把 swr2 的四组端口参数写死为 mainline 原值**：
+   `qcom,ports-sinterval-low=[ff 01 01 03 03]`、`qcom,ports-offset1=[ff 01 00 02 00]`、
+   `qcom,ports-offset2=[ff 00 00 00 00]`、`qcom,ports-lane-control=[ff 00 01 00 01]`。
+   首位的 `0xff` 是给未使用的主控端口 1 留的无效占位，**删掉/左移会让 codec 端口 1
+   的 offset1 变成 1，录音全 0**（2026-12-03 实机踩过，见下）。
 5. 加 `/wcd938x`（`qcom,wcd9380-codec`）：`reset-gpios=<&tlmm 32 GPIO_ACTIVE_LOW>`、
    `vdd-buck/rxtx/io-supply=<&vreg_s4a_1p8>`、`vdd-mic-bias-supply=<&vreg_bob>`、
    `qcom,micbias1..4-microvolt=<1800000>`、`qcom,rx-device/tx-device`、
@@ -71,17 +75,25 @@ amixer -c 0 sset "TX DEC0 MUX" SWR_MIC
 amixer -c 0 sset "TX SMIC MUX0" ADC0
 amixer -c 0 sset "TX_AIF1_CAP Mixer DEC0" on
 amixer -c 0 sset "ADC1_MIXER" off; sleep 0.3   # 关→开必须留间隔，否则 ADC 不上电、录到全 0
-amixer -c 0 sset "ADC1" 20
+amixer -c 0 sset "ADC1 Volume" 20
 amixer -c 0 sset "ADC1_MIXER" on; sleep 0.3
+amixer -c 0 cset numid=<ADC1 SWRSwitch> 1                        # 必须：注册 codec 的 SWR TX 端口
 amixer -c 0 cset numid=<MultiMedia2 Mixer TX_CODEC_DMA_TX_3> 1   # 独立 FE，不影响播放
 arecord -f S16_LE -r 48000 -c 2 -d 3 /tmp/mic.wav               # 默认设备 = hw:0,1
 ```
 
+> 内置麦在 **ADC1/AMIC1**（不是 ADC2/INP3）；`ADC1 SWRSwitch` 不打开时
+> `active_ports=0`、codec 的 `DPn_ChannelEn=0`，录到的是精确的 0。
 > 不要用 `hw:0,0` / MultiMedia1 采集：它与播放共用 FE，会让播放 EIO。
-> 采集走 `hw:0,1` 后可与播放同时进行。
 
 ## 注意
 
+- **不要删 swr2 `qcom,ports-*` 的首位 `0xff`、也不要把 `qcom,tx-port-mapping` 改成
+  `<1 2 3 4>`**：这会把端口参数整体左移，codec 端口 1 的 `offset1` 从 0 变 1，
+  录音全 0（2026-12-03 21:00 踩过，21:45 改回后恢复）。构建脚本已显式写死这 5 项并在
+  `--check` 里断言。
+- 内置麦在 **ADC1/AMIC1**；`ADC2/INP3`（vendor `front-mic`）在这台机器上是空的，
+  不要为了“换一路”把 `TX SMIC MUX0` 改成 ADC1。
 - 不要用 `dtc` 反编译再重编来改（phandle 会坏）；本脚本直接在结构块上操作，
   保留原有 property 数据与 strings block。
 - 去掉 `33c0000.pinctrl` 的 clocks 是**有意的**：保留它会让部分启动里 SWR 宏

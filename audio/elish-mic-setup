@@ -1,15 +1,23 @@
 #!/bin/bash
-# elish-mic-setup — 打开内置麦克风采集通路（WCD938x DEC0/SMIC -> SWR -> MultiMedia2）
+# elish-mic-setup — 打开内置麦克风采集通路（WCD938x ADC1/AMIC1 -> SWR -> MultiMedia2）
 #
 # 采集走独立的 FE MultiMedia2（TX_CODEC_DMA_TX_3），与播放用的 MultiMedia1 分开，
 # 所以采集开启时播放仍然正常。
 #
-# 序列来自 Android vendor 的 /etc/mixer_paths.xml「main-mic」路径：
-#   TX DEC0 MUX=SWR_MIC, TX SMIC MUX0=ADC0, TX_AIF1_CAP Mixer DEC0=1,
-#   ADC1_MIXER=1, ADC1 Volume=20。
-# 注意：ADC1_MIXER 关→开之间要留 ~0.3s，否则 codec ADC 不真正上电，录到全 0。
+# 2026-12-03 实测修正（旧的 ADC2 结论是错的）：
+#   - 内置麦在 ADC1/AMIC1（TX SMIC MUX0=ADC0）；ADC2/INP3 全程 ~12，是空的。
+#   - 必须打开 "ADC1 SWRSwitch"：它是 codec 注册 SWR TX 端口的唯一入口；
+#     不打开时 hw_params 里 active_ports=0、DPn_ChannelEn=0，录到全 0。
+#   - ADC1_MIXER 关→开之间留 ~0.3s，否则 codec ADC 不真正上电。
+#   - SWR 端口参数依赖 DTB：qcom,ports-* 首位保留 0xff、
+#     qcom,tx-port-mapping=<2 3 4 5>（kernel/dtb/wcd938x 已写好，勿改）。
 set -u
 C=${CARD:-0}
+
+swid() {
+    amixer -c "$C" controls 2>/dev/null |
+        sed -n "s/numid=\([0-9]*\).*name='ADC$1 SWRSwitch'.*/\1/p" | head -1
+}
 
 apply() {
     amixer -c "$C" sset "TX DEC0 MUX" SWR_MIC >/dev/null 2>&1
@@ -20,16 +28,28 @@ apply() {
     amixer -c "$C" sset "ADC3_MIXER" off >/dev/null 2>&1
     amixer -c "$C" sset "ADC4_MIXER" off >/dev/null 2>&1
     amixer -c "$C" sset "ADC1_MIXER" off >/dev/null 2>&1
+    # 其它 ADC 的 SWR 端口关掉，只留 ADC1（否则 codec 会注册多余通道）
+    local i id
+    for i in 2 3 4; do
+        id=$(swid "$i")
+        [ -n "$id" ] && amixer -c "$C" cset numid="$id" 0 >/dev/null 2>&1
+    done
     sleep 0.3
-    amixer -c "$C" sset "ADC1" 20 >/dev/null 2>&1
+    amixer -c "$C" sset "ADC1 Volume" 20 >/dev/null 2>&1
     amixer -c "$C" sset "ADC1_MIXER" on >/dev/null 2>&1
     sleep 0.3
-    local id
-    id=$(amixer -c "$C" controls 2>/dev/null |
-        grep "name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3'" | head -1 |
-        sed 's/numid=\([0-9]*\).*/\1/')
+
+    # 关键：注册 codec 的 SWR TX 端口（不打开则 codec 不发数据，录音全 0）
+    id=$(swid 1)
     [ -n "$id" ] && amixer -c "$C" cset numid="$id" 1 >/dev/null 2>&1
-    printf '%s\n' "$id"
+
+    # 前端 MultiMedia2 -> TX_CODEC_DMA_TX_3
+    id=$(amixer -c "$C" controls 2>/dev/null |
+        sed -n "s/numid=\([0-9]*\).*name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3'.*/\1/p" | head -1)
+    [ -n "$id" ] && amixer -c "$C" cset numid="$id" 1 >/dev/null 2>&1
+
+    # 返回端口 id，供调用方判断声卡是否已就绪
+    printf '%s\n' "$(swid 1)"
 }
 
 # 声卡/控件可能比服务启动晚，最多等 30 秒

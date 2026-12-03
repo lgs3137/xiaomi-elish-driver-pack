@@ -103,6 +103,9 @@ per-device coherent DMA pool；`qcom_tzmem` 的 TA（gfenu，约 9 MiB）从这�
 - `/wcd938x`（`qcom,wcd9380-codec`，复位 GPIO32、S4A 供电、BOB mic-bias、micbias 1.8V）；
 - `rxmacro@3200000` / `txmacro@3220000` / `soundwire@3210000` / `soundwire@3230000` 置 okay，
   并挂 `wcd9380-rx@0,4` / `wcd9380-tx@0,3`（`sdw20217010d00`）；
+- swr2 的端口参数保持 mainline 原值（`qcom,ports-*` 首位 `0xff`）、
+  `qcom,tx-port-mapping=<2 3 4 5>`：删首位 / 改 `<1 2 3 4>` 会让 codec 端口 1 的
+  `offset1` 从 0 变 1，录音全 0（2026-12-03 实机验证）；
 - `/sound` 增加 `qcom,audio-routing` 与 `wcd-capture-dai-link`（`TX_CODEC_DMA_TX_3`）；
 - **`/sound/mm2-dai-link` + q6asm `dai@1`**：采集走独立 FE MultiMedia2（`hw:0,1`），
   播放留在 MultiMedia1（`hw:0,0`），两者可同时进行（不加的话采集会占住播放 FE，播放 EIO）；

@@ -46,6 +46,21 @@ for ctl in "TX DEC0 MUX:SWR_MIC" "TX SMIC MUX0:ADC0" "TX_AIF1_CAP Mixer DEC0:on"
     got=$(amixer -c 0 sget "$name" 2>/dev/null | tail -1 | tr -d ' ')
     case "$got" in *"$want"*) ok "$name = $want" ;; *) bad "$name = ${got:-缺失}（期望 $want）" ;; esac
 done
+# ADC1 SWRSwitch 是 codec 注册 SWR TX 端口的开关，非 root 读不了
+if [ "$(id -u)" -eq 0 ]; then
+    swid=$(amixer -c 0 controls 2>/dev/null |
+        sed -n "s/numid=\([0-9]*\).*name='ADC1 SWRSwitch'.*/\1/p" | head -1)
+    if [ -n "$swid" ]; then
+        case "$(amixer -c 0 cget numid="$swid" 2>/dev/null | tail -1)" in
+            *on*) ok "ADC1 SWRSwitch = on（SWR TX 端口已注册）" ;;
+            *) bad "ADC1 SWRSwitch = off（codec 不发数据，运行 elish-mic-setup）" ;;
+        esac
+    else
+        bad "缺少 ADC1 SWRSwitch 控件：内核模块不是带 SWRSwitch 的版本"
+    fi
+else
+    wk "非 root：跳过 ADC1 SWRSwitch 检查（sudo 运行本脚本可检查）"
+fi
 
 if [ "$RECORD" = 1 ] && command -v python3 >/dev/null 2>&1; then
     if grep -qs 'capture.pcm' /etc/asound.conf; then ok "/etc/asound.conf 配置了非默认采集设备"; else wk "没有 /etc/asound.conf（默认采集会落到 hw:0,0，与播放冲突）"; fi

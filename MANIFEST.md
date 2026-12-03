@@ -160,7 +160,7 @@ Airoha AG3335 GNSS 子包（2026-11-12 打通，2026-11-13 室外真实定位验
 | 内容 | 说明 |
 |---|---|
 | `README.md` | 采集链路原理（WCD938x DEC0/SMIC → SWR → 独立 FE `MultiMedia2`）、mixer 序列、与播放共存、排错 |
-| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3` |
+| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、`ADC1 SWRSwitch=1`（注册 SWR TX 端口）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3` |
 | `elish-mic-off` | 关闭采集通路（隐私/省电；不影响播放） |
 | `elish-mic-record` | 录音包装器（默认设备即可；通常不用） |
 | `asound.conf` | 默认 PCM：播放 `hw:0,0` / 采集 `hw:0,1`（`type asym`；已存在则备份后覆盖） |
