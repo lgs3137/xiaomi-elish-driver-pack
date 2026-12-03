@@ -41,5 +41,32 @@ for n in qup-uart5-default-state gps-enable-active gps-enable-suspend; do
 done
 fdtget -p "$DTB" /soc@0/spmi@c440000/pmic@0/gpio@c000/gps-clk-default >/dev/null 2>&1 && ok "PMIC gps-clk-default 存在" || bad "缺少 gps-clk-default"
 
+echo "-- 麦克风：WCD938x 采集链路（wcd938x-build-dtb.py 注入）"
+wcomp=$(fdtget -t s "$DTB" /wcd938x compatible 2>/dev/null || true)
+[ "$wcomp" = "qcom,wcd9380-codec" ] && ok "/wcd938x compatible=qcom,wcd9380-codec" || bad "/wcd938x compatible=${wcomp:-缺失}"
+wgpio=$(fdtget -t x "$DTB" /wcd938x reset-gpios 2>/dev/null | tr -d ' ' || true)
+case "$wgpio" in "3a"*"20"*"1"*) ok "/wcd938x reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>";; *) bad "/wcd938x reset-gpios=${wgpio:-缺失}（期望 3a 20 1）";; esac
+dai=$(fdtget -t x "$DTB" /wcd938x '#sound-dai-cells' 2>/dev/null | tr -d ' ' || true)
+[ "$dai" = "1" ] && ok "/wcd938x #sound-dai-cells=1" || bad "/wcd938x #sound-dai-cells=${dai:-缺失}"
+txc=$(fdtget -t s "$DTB" /soc@0/soundwire@3230000/wcd9380-tx@0,3 compatible 2>/dev/null || true)
+txr=$(fdtget -t x "$DTB" /soc@0/soundwire@3230000/wcd9380-tx@0,3 reg 2>/dev/null | tr -d ' ' || true)
+[ "$txc" = "sdw20217010d00" ] && ok "swr2 wcd9380-tx compatible=sdw20217010d00" || bad "swr2 wcd9380-tx compatible=${txc:-缺失}"
+[ "$txr" = "03" ] && ok "swr2 wcd9380-tx reg=<0 3>" || bad "swr2 wcd9380-tx reg=${txr:-缺失}（期望 0 3）"
+rxc=$(fdtget -t s "$DTB" /soc@0/soundwire@3210000/wcd9380-rx@0,4 compatible 2>/dev/null || true)
+[ "$rxc" = "sdw20217010d00" ] && ok "swr1 wcd9380-rx compatible=sdw20217010d00" || bad "swr1 wcd9380-rx compatible=${rxc:-缺失}"
+for n in rxmacro@3200000 txmacro@3220000 soundwire@3210000 soundwire@3230000; do
+  st=$(fdtget -t s "$DTB" "/soc@0/$n" status 2>/dev/null || true)
+  [ "$st" = "okay" ] && ok "$n status=okay" || bad "$n status=${st:-缺失}"
+done
+fdtget -p "$DTB" /soc@0/pinctrl@33c0000 clocks >/dev/null 2>&1 && bad "33c0000.pinctrl 仍带 clocks（会随机 probe 失败）" || ok "33c0000.pinctrl 无 clocks"
+fdtget -p "$DTB" /soc@0/pinctrl@f100000/wcd938x-reset-default-state >/dev/null 2>&1 && ok "tlmm wcd938x-reset-default-state 存在" || bad "缺少 tlmm wcd938x-reset-default-state"
+fdtget -p "$DTB" /sound/wcd-capture-dai-link >/dev/null 2>&1 && ok "/sound/wcd-capture-dai-link 存在" || bad "缺少 /sound/wcd-capture-dai-link"
+mm2=$(fdtget -t x "$DTB" /sound/mm2-dai-link/cpu sound-dai 2>/dev/null | tr -d ' ' || true)
+[ "$mm2" = "1051" ] && ok "/sound/mm2-dai-link cpu=<&q6asm 1>（独立采集 FE）" || bad "/sound/mm2-dai-link=${mm2:-缺失}（期望 105 1）"
+d1=$(fdtget -t x "$DTB" /soc@0/remoteproc@17300000/glink-edge/apr/service@7/dais/dai@1 reg 2>/dev/null | tr -d ' ' || true)
+[ "$d1" = "1" ] && ok "q6asm dai@1 reg=1（MultiMedia2 FE）" || bad "q6asm dai@1=${d1:-缺失}（期望 1）"
+snd=$(fdtget -l "$DTB" /sound 2>/dev/null | tr '\n' ' ' || true)
+case "$snd" in "mm1-dai-link mm2-dai-link speaker-dai-link"*) ok "/sound 顺序 = mm1 mm2 speaker ...";; *) wk "/sound 顺序 = ${snd:-未知}（期望 mm1 mm2 开头）";; esac
+
 echo
-[ "$fail" -eq 0 ] && echo "结论: DTB 同时满足传感器、指纹与 GNSS 需求。" || { echo "结论: DTB 不完整。"; exit 1; }
+[ "$fail" -eq 0 ] && echo "结论: DTB 同时满足传感器、指纹、GNSS 与麦克风需求。" || { echo "结论: DTB 不完整。"; exit 1; }

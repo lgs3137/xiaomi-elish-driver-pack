@@ -2,7 +2,7 @@
 
 合并包 = 传感器安装包（已清理）+ 指纹安装包（已清理）+ GNSS 子包 + 共享内核/DTB 资产
 + 相机/闪光灯修复（默认）、pogo 键盘唤醒自动复位（默认）、相机画质调校提取脚本、
-Hi556 已合并进联合 DTB + 构建脚本 + 可选 GNOME 手电筒 / bioauth + 合并文档。
+Hi556 与 WCD938x 采集节点已合并进联合 DTB + 构建脚本 + 可选 GNOME 手电筒 / bioauth + 合并文档。
 **不包含任何设备调校数据/DTB/DTS 提取物**。
 **不含**固件、编译产物、日志、指纹模板、密钥/序列号、PAM/sudoers 备份。
 
@@ -28,6 +28,8 @@ camera/        相机子包：elish-camera GPU 管线（前后摄全分辨率、
                 + 旧 OV8856 helper + install.sh + elish-camera/verify.sh
 flash-led/     后摄闪光灯开机误闪修复（默认组件）：Armbian LED 状态恢复守卫（wrapper + drop-in；不改 Armbian 包文件）
 pogo/          默认组件：pogo 键盘唤醒自动复位（sleep hook + 脉冲键盘 reset GPIO；用户态）
+audio/         默认组件：内置麦克风采集通路（WCD938x DEC0/SMIC + FE mixer 守护；
+               elish-mic-setup / elish-mic-off / elish-mic-watch + systemd；--no-audio 可跳过）
 torch/         可选：GNOME 46 手电筒 Quick Settings 扩展 + torch CLI（默认不装；--with-torch 或单独 install.sh）
 tablet-mode/   可选：平板模式开关（开/关/自动）+ GNOME 46 控制中心扩展；uinput helper + 键盘拔插检测 + systemd 服务
 pps-charger/   可选：受控 11V PPS 快充服务（8s keep-alive、温度分档；装后默认启用；--with-pps-charger）+ 控制中心「充电功率」扩展
@@ -66,8 +68,9 @@ utils/         小工具集合（waydroid/: Waydroid 软键盘跟随 elish 平�
 | `include/` | 指纹驱动必需的 3 个内核头文件 |
 | `INTEGRATION.md` | 头文件 + drivers/tee Kconfig/Makefile 集成步骤 |
 | `initramfs/` | 修复版 initramfs hook + 安装脚本（防止 SLPI 固件进 initramfs） |
-| `dtb/` | **单一**已验证联合 DTB（模型级，已合并相机/Hi556 + 32MiB TZ 专用 reserved-memory）+ 说明/参考/校验脚本 |
+| `dtb/` | **单一**已验证联合 DTB（模型级，已合并相机/Hi556/WCD938x 采集 + 32MiB TZ 专用 reserved-memory）+ 说明/参考/校验脚本 |
 | `dtb/hi556/` | Hi556 **构建/应用方法脚本**（不再分发单独 stage1/stage2 DTB）；联合 DTB 已含 Hi556；DTS/patch 不随包 |
+| `dtb/wcd938x/` | WCD938x 采集节点 + **MultiMedia2 独立采集 FE** 的注入脚本（`wcd938x-build-dtb.py` / `wcd938x-apply.sh`）；联合 DTB 已含这些节点；不随包任何设备私有数据 |
 | `boot/` | `zz-update-abl-kernel` 系统 hook 副本（参考；统一用 update-boot-image.sh） |
 | `integration/` | DTS vmids 片段（完整基线重建参考） |
 
@@ -152,6 +155,18 @@ Airoha AG3335 GNSS 子包（2026-11-12 打通，2026-11-13 室外真实定位验
 | `elish-pogo-kb.conf` | 默认配置：`ENABLED` / `DELAY_SEC=3` / `RST_GPIO=141` / `TLMM_LABEL` / `PULSE_MS=150` |
 | `install.sh` / `uninstall.sh` / `verify.sh` | 安装（脚本 + hook + 配置 + 日志）/卸载（可 `--purge`）/自检（未安装则 SKIP） |
 
+## audio/（默认组件）
+
+| 内容 | 说明 |
+|---|---|
+| `README.md` | 采集链路原理（WCD938x DEC0/SMIC → SWR → 独立 FE `MultiMedia2`）、mixer 序列、与播放共存、排错 |
+| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3` |
+| `elish-mic-off` | 关闭采集通路（隐私/省电；不影响播放） |
+| `elish-mic-record` | 录音包装器（默认设备即可；通常不用） |
+| `asound.conf` | 默认 PCM：播放 `hw:0,0` / 采集 `hw:0,1`（`type asym`；已存在则备份后覆盖） |
+| `systemd/elish-mic-path.service` | 开机应用一次 setup（声卡晚到时自动等待） |
+| `install.sh` / `uninstall.sh` / `verify.sh` | 安装（命令+服务+asound.conf）/卸载（含恢复 asound.conf）/校验（同时播放+录音） |
+
 ## torch/（可选组件，默认不装）
 
 | 内容 | 说明 |
@@ -206,5 +221,5 @@ helper 源码复用 `camera/elish-camera/tools/tablet_mode_switch.c`（uinput �
 
 ## 统计
 
-**354 个文件；源文件合计约 5.3 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
-唯一二进制是已合并 Hi556 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（354 条，`sha256sum -c` 通过）。
+**375 个文件；源文件合计约 2.63 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
+唯一二进制是已合并 Hi556、WCD938x 采集与 MultiMedia2 FE 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（375 条，`sha256sum -c` 通过）。

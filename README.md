@@ -55,7 +55,8 @@
 | 相机 | LSC / CCM 画质调校 | ✅ | **不随包提供调校数据**，仅提供本机只读提取脚本；提取后默认启用（后摄暗角 4.4×→~1×），未提取时中性/关闭；`ELISH_LSC=0`/`ELISH_CCM=0` 可关 |
 | 相机 | Hi556 景深 | ⚠️ | **RAW 出流已验证**（2592×1944 SGRBG10 @ ~30 fps，checker test pattern），节点已合并进**单一联合 DTB**；无深度/彩色用户态 |
 | **相机闪光灯/手电筒** | 后摄闪光灯 LED（PM8150L `white:flash`）：开机误闪修复 + 手电筒 | ✅ | **开机 logo 阶段误闪已修复**（默认组件 `flash-led/`）；手电筒可选 GNOME 46 控制中心开关 + `torch` CLI（`--with-torch`，默认不装） |
-| **内核/系统** | 联合 DTB（传感器 vmids + 指纹节点 + GNSS QUP5 UART + 相机节点 + Hi556） | ✅ | 模型级、无本机私有信息；构建/校验见 `kernel/dtb/README.md` |
+| **音频** | 内置麦克风（WCD938x DEC0/SMIC → SWR → 独立 FE `MultiMedia2`/`TX_CODEC_DMA_TX_3`） | ✅ | `arecord` 实测非静音（rms≈250–355）；采集走 `hw:0,1`、播放留在 `hw:0,0`，**可同时录音与播放**；DTB 节点由 `kernel/dtb/wcd938x/` 注入，开机由默认组件 `audio/` 自动打开通路（`--no-audio` 可跳过） |
+| **内核/系统** | 联合 DTB（传感器 vmids + 指纹节点 + GNSS QUP5 UART + 相机节点 + Hi556 + WCD938x 采集） | ✅ | 模型级、无本机私有信息；构建/校验见 `kernel/dtb/README.md` |
 | 内核 | fastrpc SDSP VMID/sensors-PD、QSEECOM/TEE、mdt_loader、qcom_scm、goodix_fp_spi | ✅ | 指纹/传感器内核层 |
 | 内核 | LPASS pinctrl clock-timeout defer（pogo 键盘/USB 随机失效） | ✅ | 独立补丁 `kernel/patches/0002-…` |
 | 内核 | SMB5 Type-C legacy/100mA resume 卡死 | ✅ | 带充电器 3 轮 suspend/resume 验证 |

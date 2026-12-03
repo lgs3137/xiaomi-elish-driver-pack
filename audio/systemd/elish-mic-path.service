@@ -1,0 +1,9 @@
+[Unit]
+Description=Enable elish internal microphone capture path (WCD938x DEC0 -> MultiMedia2)
+After=sound.target elish-audio-mixer.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/elish-mic-setup
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

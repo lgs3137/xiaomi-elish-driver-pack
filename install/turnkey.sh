@@ -16,11 +16,12 @@
 #                                  使用/不使用本机提取的相机调校数据（默认：有则用）
 #   --with-torch                   可选：GNOME 46 手电筒（控制中心开关 + torch CLI）；默认不装
 #   --with-pogo / --no-pogo        默认组件：pogo 键盘唤醒自动复位（sleep hook + 脉冲键盘 reset GPIO）；默认装
+#   --with-audio / --no-audio      默认组件：内置麦克风采集（WCD938x，独立 FE MultiMedia2，可与播放同时）
 #   --with-tablet-mode             可选：平板模式开关（开/关/自动；控制中心扩展 + uinput helper）；默认不装
 #   --with-pps-charger             可选：受控 11V PPS 快充服务（8s keep-alive；安装后启用）
 #   --with-venus                    可选：Qualcomm Venus VA-API 硬件编解码（复用 scx110a/qcom-va-driver-venus；默认不装）
 #   --no-fingerprint               跳过指纹
-#   --with-dtb [--write-boot]      只安装包内单一联合 DTB（含 Hi556），不重编内核；
+#   --with-dtb [--write-boot]      只安装包内单一联合 DTB（含 Hi556/WCD938x），不重编内核；
 #                                  --write-boot 才重建 Linux 槽（自动检测，需确认）
 #   --skip-kernel-check            跳过“内核/DTB 是否为本包完整安装”的预检警告
 #   --with-kernel --kernel-src DIR [--write-boot]   内核构建+安装（写 Linux boot 槽，自动检测）
@@ -46,7 +47,7 @@ ANDROID=""; PMOS=""; FP=""; FP_ADB=0
 WITH_GNSS=1; WITH_CAMERA=1; WITH_FP=1; WITH_KERNEL=0; WITH_REGVER=0
 WITH_DTB=0; WITH_CAMERA_TUNING=1; SKIP_KERNEL_CHECK=0
 WITH_BIOAUTH=0; BIOAUTH_SUDO=0; BIOAUTH_PKEXEC=0
-WITH_TORCH=0; WITH_TABLET_MODE=0; WITH_PPS_CHARGER=0; WITH_VENUS=0; WITH_POGO=1
+WITH_TORCH=0; WITH_TABLET_MODE=0; WITH_PPS_CHARGER=0; WITH_VENUS=0; WITH_POGO=1; WITH_AUDIO=1
 DO_DEPS=1; SKIP_EXTRACT=0; SKIP_BUILD=0; SKIP_INSTALL=0; SKIP_CHECK=0
 PAM=0; FORCE=0; KSRC=""; WRITE_BOOT=0
 
@@ -72,6 +73,8 @@ while [ $# -gt 0 ]; do
         --no-tablet-mode) WITH_TABLET_MODE=0; shift ;;
         --with-pogo) WITH_POGO=1; shift ;;
         --no-pogo) WITH_POGO=0; shift ;;
+        --with-audio) WITH_AUDIO=1; shift ;;
+        --no-audio) WITH_AUDIO=0; shift ;;
         --with-pps-charger) WITH_PPS_CHARGER=1; shift ;;
         --no-pps-charger) WITH_PPS_CHARGER=0; shift ;;
         --with-venus) WITH_VENUS=1; shift ;;
@@ -276,6 +279,16 @@ if [ "$SKIP_INSTALL" = 0 ]; then
         log "跳过 pogo 键盘唤醒自动复位（--no-pogo）"
     fi
 
+    if [ "$WITH_AUDIO" = 1 ]; then
+        step "5d3) 内置麦克风采集（默认组件）：WCD938x + 独立 FE MultiMedia2（可与播放同时）"
+        AUARGS=()
+        [ "$DRY_RUN" = 1 ] && AUARGS+=(--dry-run)
+        [ "$ASSUME_YES" = 1 ] && AUARGS+=(--yes)
+        run bash "$PKG_ROOT/audio/install.sh" "${AUARGS[@]}"
+    else
+        log "跳过内置麦克风采集（--no-audio；可稍后 sudo ./audio/install.sh 安装）"
+    fi
+
     if [ "$WITH_TORCH" = 1 ]; then
         step "5e) GNOME 手电筒（可选）：控制中心开关 + torch CLI"
         TARGS=()
@@ -339,12 +352,12 @@ else
     log "跳过系统集成安装"
 fi
 
-# ---------------- 可选：只安装联合 DTB（含 Hi556） ----------------
+# ---------------- 可选：只安装联合 DTB（含 Hi556/WCD938x） ----------------
 if [ "$WITH_DTB" = 1 ]; then
     if [ "$WITH_KERNEL" = 1 ]; then
         log "已启用 --with-kernel；合并 DTB 会由内核安装步骤一并安装，跳过 --with-dtb"
     else
-        step "5g) 安装单一联合 DTB（含 Hi556）"
+        step "5g) 安装单一联合 DTB（含 Hi556/WCD938x）"
         DARGS=()
         [ "$DRY_RUN" = 1 ] && DARGS+=(--dry-run)
         [ "$WRITE_BOOT" = 1 ] && DARGS+=(--write-boot)

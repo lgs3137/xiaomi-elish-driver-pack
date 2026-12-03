@@ -50,6 +50,13 @@ else
   echo "  WARN  缺少 pogo/verify.sh"
 fi
 
+step "4b1a. 内置麦克风采集（默认组件；未安装则跳过）"
+if [ -x "$HERE/audio/verify.sh" ]; then
+  "$HERE/audio/verify.sh" || FAIL=1
+else
+  echo "  WARN  缺少 audio/verify.sh"
+fi
+
 step "4b2. GNOME 手电筒（可选组件；未安装则跳过）"
 if [ -x "$HERE/torch/verify.sh" ]; then
   "$HERE/torch/verify.sh" || FAIL=1

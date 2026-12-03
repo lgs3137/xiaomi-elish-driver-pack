@@ -1,0 +1,21 @@
+#!/bin/bash
+# elish-mic-record — 录音包装器：确保采集通路已开（通常由 elish-mic-path.service 开机打开）
+#
+# 用法：
+#   elish-mic-record -d 5 /tmp/mic.wav
+#   elish-mic-record -f S16_LE -r 48000 -c 2 -d 10 /tmp/mic.wav
+#   elish-mic-record            # 等价于 -d 5 /tmp/elish-mic.wav
+#
+# 默认设备由 /etc/asound.conf 的 asym 配置决定：播放 hw:0,0 / 采集 hw:0,1
+# （MultiMedia2，独立 FE，所以录音时播放不受影响）。
+set -u
+if ! command -v elish-mic-setup >/dev/null 2>&1; then
+    echo "缺少 elish-mic-setup（先运行 audio/install.sh）" >&2
+    exit 1
+fi
+# 幂等：确保通路已开（服务已开时无副作用）
+elish-mic-setup || true
+if [ $# -eq 0 ]; then
+    exec arecord -f S16_LE -r 48000 -c 2 -d 5 /tmp/elish-mic.wav
+fi
+exec arecord -f S16_LE -r 48000 -c 2 "$@"

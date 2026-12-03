@@ -1,0 +1,71 @@
+# audio — 内置麦克风采集（WCD938x，独立 FE MultiMedia2）
+
+给 elish 打开内置麦克风：**DTB 负责 WCD938x 采集链路**（`kernel/dtb/wcd938x/`），
+本组件负责打开 codec 采集通路，并让采集走**独立的 FE MultiMedia2**，
+因此**录音和播放可以同时进行**，不需要手动开关。
+
+## 组成
+
+| 文件 | 作用 |
+|---|---|
+| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3=1` |
+| `elish-mic-off` | 关闭采集通路（隐私/省电；**不影响播放**） |
+| `elish-mic-record` | 录音包装器（用默认设备；通常不需要，直接 `arecord` 即可） |
+| `systemd/elish-mic-path.service` | 开机应用一次 `elish-mic-setup`（声卡晚到时自动等待） |
+| `asound.conf` | 默认 PCM：播放 `hw:0,0` / 采集 `hw:0,1`（`type asym`） |
+| `install.sh` / `uninstall.sh` / `verify.sh` | 安装 / 卸载 / 校验（含同时播放+录音测试） |
+
+## 为什么需要 MultiMedia2
+
+elish 的 `MultiMedia1`（`hw:0,0`）是播放/采集共用的 FE：一旦把采集 FE mixer
+（`MultiMedia1 Mixer TX_CODEC_DMA_TX_3`）打开，播放就会 EIO。
+DTB 里加了 `mm2-dai-link`（q6asm `dai@1` = MultiMedia2），采集改走 `hw:0,1`，
+播放仍在 `hw:0,0`，两者互不干扰。
+
+## 安装与使用
+
+```bash
+sudo ./install.sh --with-audio        # 或只装麦克风：sudo ./audio/install.sh
+arecord -f S16_LE -r 48000 -c 2 -d 5 /tmp/mic.wav   # 默认设备已指向 hw:0,1
+./audio/verify.sh                     # 校验（同时播放 + 录音）
+sudo ./audio/uninstall.sh             # 卸载（不动 DTB/内核）
+```
+
+开机后采集通路已由 `elish-mic-path.service` 打开，录音应用直接可用
+（PipeWire/ALSA 默认设备即可；也单独暴露 `hw:0,1`）。
+
+## mixer 序列（来自 Android vendor `main-mic`）
+
+```bash
+amixer -c 0 sset "TX DEC0 MUX" SWR_MIC
+amixer -c 0 sset "TX SMIC MUX0" ADC0
+amixer -c 0 sset "TX_AIF1_CAP Mixer DEC0" on
+amixer -c 0 sset "ADC1_MIXER" off; sleep 0.3
+amixer -c 0 sset "ADC1" 20
+amixer -c 0 sset "ADC1_MIXER" on;  sleep 0.3
+amixer -c 0 cset numid=<MultiMedia2 Mixer TX_CODEC_DMA_TX_3> 1
+```
+
+要点（实机验证）：
+
+- `ADC1_MIXER` 关→开之间必须留 ~0.3s，否则 codec ADC 不上电、录到全 0；
+- 必须走 DEC0/SMIC 这条路径（只开 ADC 的 SWR 端口不够）；
+- **不要**用 `hw:0,0` / MultiMedia1 采集：那会占住播放 FE（播放 EIO）；
+  `/etc/asound.conf` 已把默认采集指向 `hw:0,1`。
+
+## 隐私 / 省电
+
+开机后采集通路默认开启（麦克风待命）。不需要时：
+
+```bash
+elish-mic-off        # 关闭采集通路，播放不受影响
+elish-mic-setup      # 需要时再打开（或 systemctl restart elish-mic-path）
+```
+
+## 排错
+
+- `--- no soundcards ---`：个别启动里 `va_macro` 因 `q6afecc` 时钟未就绪而 defer，
+  重启一次即可。
+- 声卡没有 `MultiMedia2 Mixer` 控件：DTB 缺 `mm2-dai-link` / q6asm `dai@1`，或没重启。
+- 录音全 0：确认走的是 `elish-mic-setup`（带 0.3s 间隔的版本），`ADC1 Volume` 不为 0。
+- 播放没声：确认没在用 `hw:0,0` 采集（用默认设备即可）。

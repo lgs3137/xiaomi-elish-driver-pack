@@ -62,7 +62,8 @@ It bundles four subsystems on one shared kernel / DTB / boot image:
 | Camera | LSC / CCM image tuning | ✅ | **No tuning data is shipped**; only on-device read-only extraction scripts. After local extraction: enabled by default (rear vignetting 4.4× → ~1×); neutral/off without data; disable with `ELISH_LSC=0`/`ELISH_CCM=0` |
 | Camera | Hi556 depth sensor | ⚠️ | **RAW streaming verified** (2592×1944 SGRBG10 @ ~30 fps, checker test pattern); nodes merged into the **single joint DTB**; no depth/colour userland yet |
 | **Camera flash / torch** | Rear flash LED (PM8150L `white:flash`): boot-flash fix + torch | ✅ | **Boot-logo flash fixed** (default `flash-led/` component); optional GNOME 46 Quick Settings torch toggle + `torch` CLI (`--with-torch`, not installed by default) |
-| **Kernel/System** | Combined DTB (sensor vmids + fingerprint node + GNSS QUP5 UART + camera nodes + Hi556) | ✅ | Model-level, no per-unit private data; see `kernel/dtb/README.md` |
+| **Audio** | Built-in microphone (WCD938x DEC0/SMIC → SWR → dedicated `MultiMedia2` FE / `TX_CODEC_DMA_TX_3`) | ✅ | `arecord` verified non-silent (rms≈250–355); capture uses `hw:0,1` while playback stays on `hw:0,0`, so **record and play work simultaneously**; DTB nodes injected by `kernel/dtb/wcd938x/`, route opened at boot by the default `audio/` component (`--no-audio` to skip) |
+| **Kernel/System** | Combined DTB (sensor vmids + fingerprint node + GNSS QUP5 UART + camera nodes + Hi556 + WCD938x capture) | ✅ | Model-level, no per-unit private data; see `kernel/dtb/README.md` |
 | Kernel | fastrpc SDSP VMID / sensors-PD, QSEECOM/TEE, mdt_loader, qcom_scm, goodix_fp_spi | ✅ | Fingerprint/sensor kernel layer |
 | Kernel | LPASS pinctrl clock-timeout defer (pogo keyboard/USB random failures) | ✅ | Stand-alone patch `kernel/patches/0002-…` |
 | Kernel | SMB5 Type-C legacy/100 mA resume hang | ✅ | Verified with 3 suspend/resume cycles with charger attached |

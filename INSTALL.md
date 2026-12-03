@@ -16,8 +16,9 @@
 - 从 `--android` 的 vendor 调校 bin 自动提取并生成相机 LSC/CCM（`--no-camera-tuning` 可关）；
 - 可选 `--with-dtb [--write-boot]` 只安装包内单一联合 DTB（含 Hi556），无需重编内核。
 
-> 默认组件还包括**后摄闪光灯开机误闪修复**（`flash-led/`）和 **pogo 键盘唤醒自动复位**
-> （`pogo/`，每次唤醒 +3s 脉冲键盘 reset GPIO；`--no-pogo` 可跳过），均在系统集成阶段自动安装；
+> 默认组件还包括**后摄闪光灯开机误闪修复**（`flash-led/`）、**pogo 键盘唤醒自动复位**
+> （`pogo/`，每次唤醒 +3s 脉冲键盘 reset GPIO；`--no-pogo` 可跳过）和**内置麦克风采集通路**
+> （`audio/`，WCD938x DEC0/SMIC + FE mixer 守护；`--no-audio` 可跳过），均在系统集成阶段自动安装；
 > **GNOME 手电筒**（`torch/`）是**可选**组件，默认不装：一键安装加 `--with-torch`，
 > 或单独 `sudo ./torch/install.sh`（装好后注销/重新登录，控制中心出现「手电筒」开关）。
 > **Venus VA-API 硬件编解码**（`venus/`）也是可选组件，默认不装：`--with-venus` 或
@@ -273,6 +274,26 @@ sudo ./pogo/uninstall.sh        # 卸载（--purge 连日志一起删）
 配置 `/etc/default/elish-pogo-kb`（`ENABLED`/`DELAY_SEC`/`RST_GPIO`/`PULSE_MS`），
 日志 `/var/log/elish-pogo-kb.log`；根因与实测记录见 `docs/HARDWARE-STATUS.md` §2.2 与
 `pogo/README.md`。**仍然不要**用 `authorized`/`USBDEVFS_RESET`/重绑控制器。
+
+## 6d3. 内置麦克风采集（默认组件）
+
+elish 的麦克风接在 WCD938x 上，DTB 需含采集节点（`kernel/dtb/wcd938x/`，联合 DTB 已含），
+采集走**独立 FE MultiMedia2**（`hw:0,1`），播放仍在 `hw:0,0`，两者可同时进行。
+本组件开机自动打开采集通路（vendor `mixer_paths.xml` 的 `main-mic` 序列：
+`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、
+`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3`），
+并写 `/etc/asound.conf` 把默认采集指向 `hw:0,1`。
+
+```bash
+sudo ./audio/install.sh           # 默认组件（turnkey 已自动装）
+arecord -f S16_LE -r 48000 -c 2 -d 5 /tmp/mic.wav    # 默认设备即麦克风
+./audio/verify.sh                 # 校验（同时播放 + 录音）
+sudo ./audio/uninstall.sh         # 卸载（不动 DTB/内核）
+```
+
+隐私/省电：`elish-mic-off` 关闭采集通路（不影响播放），`elish-mic-setup` 再打开。
+**不要**用 `hw:0,0` 采集：MultiMedia1 与播放共用 FE，会导致播放 EIO。
+原理与排错见 `audio/README.md`、`kernel/dtb/wcd938x/README.md`。
 
 ## 6e. GNOME 手电筒（可选，默认不装）
 

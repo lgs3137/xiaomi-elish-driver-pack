@@ -1,0 +1,42 @@
+#!/bin/bash
+# elish-mic-setup — 打开内置麦克风采集通路（WCD938x DEC0/SMIC -> SWR -> MultiMedia2）
+#
+# 采集走独立的 FE MultiMedia2（TX_CODEC_DMA_TX_3），与播放用的 MultiMedia1 分开，
+# 所以采集开启时播放仍然正常。
+#
+# 序列来自 Android vendor 的 /etc/mixer_paths.xml「main-mic」路径：
+#   TX DEC0 MUX=SWR_MIC, TX SMIC MUX0=ADC0, TX_AIF1_CAP Mixer DEC0=1,
+#   ADC1_MIXER=1, ADC1 Volume=20。
+# 注意：ADC1_MIXER 关→开之间要留 ~0.3s，否则 codec ADC 不真正上电，录到全 0。
+set -u
+C=${CARD:-0}
+
+apply() {
+    amixer -c "$C" sset "TX DEC0 MUX" SWR_MIC >/dev/null 2>&1
+    amixer -c "$C" sset "TX SMIC MUX0" ADC0 >/dev/null 2>&1
+    amixer -c "$C" sset "TX_AIF1_CAP Mixer DEC0" on >/dev/null 2>&1
+    amixer -c "$C" sset "TX_DEC0 Volume" 84 >/dev/null 2>&1
+    amixer -c "$C" sset "ADC2_MIXER" off >/dev/null 2>&1
+    amixer -c "$C" sset "ADC3_MIXER" off >/dev/null 2>&1
+    amixer -c "$C" sset "ADC4_MIXER" off >/dev/null 2>&1
+    amixer -c "$C" sset "ADC1_MIXER" off >/dev/null 2>&1
+    sleep 0.3
+    amixer -c "$C" sset "ADC1" 20 >/dev/null 2>&1
+    amixer -c "$C" sset "ADC1_MIXER" on >/dev/null 2>&1
+    sleep 0.3
+    local id
+    id=$(amixer -c "$C" controls 2>/dev/null |
+        grep "name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3'" | head -1 |
+        sed 's/numid=\([0-9]*\).*/\1/')
+    [ -n "$id" ] && amixer -c "$C" cset numid="$id" 1 >/dev/null 2>&1
+    printf '%s\n' "$id"
+}
+
+# 声卡/控件可能比服务启动晚，最多等 30 秒
+for _ in $(seq 1 30); do
+    if [ -n "$(apply)" ]; then
+        exit 0
+    fi
+    sleep 1
+done
+exit 0
