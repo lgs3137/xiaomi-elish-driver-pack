@@ -344,10 +344,10 @@ d8cd8f1c9c2ed5b43f7572c7c8e95e63b3dc22cd8ccb8b07e955a634fc903930  ./sensors/user
 8e793b4ab5546bf2d816d6dd395a1f5fed48ec568bb385da10046ccb95a20d17  ./sensors/userspace/iio-sensor-proxy/README.md
 203bf4aec0099bd6c91756091b95e557f85ea9d3ec42cd7854202e9418e3c0f6  ./sensors/userspace/iio-sensor-proxy/patches/0001-iio-sensor-proxy-hotplug-stayalive.patch
 997be921f94531684b8d19ba0bc7f11ab1ef9fb3c7450e392fb1709aadba2627  ./sensors/userspace/libssc/README.md
-a82547cf9bed26f03794997cd72f9f3458a1788a2cc548ab346f4c7d08092760  ./tablet-mode/README.md
+6f58790fb5e54bd9549db9aa04d6409cef6cd86e94021a56090d5e2c5ac8e923  ./tablet-mode/README.md
 f98dd5619a010e1e2d5850cb8044db51a0c35f0afe5f846afaa91b9b19a0e244  ./tablet-mode/build/elish-tablet-mode-switch
 f2392b91f66083c13ec1dd66430390f340ca97e27a5096e947362dbe8995c8dd  ./tablet-mode/elish-keyboard-detect.conf
-782ae4455af4649a662025662711822080755fe220345e5839431d71e3865615  ./tablet-mode/elish-keyboard-detect.py
+62fda3111ad15b2147a1832f3843a90d76acf4851101e4eda8da3e222b087f9a  ./tablet-mode/elish-keyboard-detect.py
 d9478f1dc8295ce7018ccaf3ebd233587b89a6d0ef93ed1c584bfb01cb323766  ./tablet-mode/install.sh
 d7fde56c57b089fd84b6739d9bbed4df012bb5cf2b09c60d287cd33d8f47a4e9  ./tablet-mode/systemd/elish-keyboard-detect.service
 2eac955fb566851ed83c8ace391b33f94cd8531b25a27b44833e79db09deef96  ./tablet-mode/systemd/elish-tablet-mode.service
