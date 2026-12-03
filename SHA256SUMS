@@ -6,9 +6,9 @@ eb3e1e9bbdd20f9301cf2a499d30c37f5c6b9030f8a31cf7ae221446cc276fb8  ./NOTES.md
 c114efc7adeca499d6a98c59878c713f12da7e5f0003ceb34d12da2c75409c95  ./PATCHES.md
 7679450df3ee4d9c2ca0639304c98e19c534f2f343eb37629ea3e1c5e4dfcc6a  ./QUICKSTART.md
 b875cbda15303d5f0c0a3b89f2033e93d262bdfe787a2fbe35bf414995d70827  ./README.en.md
-84370f3fd532e16ed9398ec51207a12f8aeee4a268fa87135c86ac6440b723bb  ./README.md
+489985cd6b260dbfdf8d6776b7fbc1770ba5c91efe67c0fd6e75a84af332c98f  ./README.md
 7bd3e64b0b7f08ffa3105296d91264997af0383b8ae0f42a7e37d98e588f8f2f  ./VERSIONS.md
-1699c9e63be6f6e9d5195befba46b827c2911c39973f388f4d401dcaea0ef400  ./audio/README.md
+6e86b04182dbc4822d8315d307d043c3234f690afe50bb29a0f7654330362168  ./audio/README.md
 2aff4a55348d009789c76394e10e55d68c30b64e7c073e2a785594b18bc3af79  ./audio/asound.conf
 fd7457a243b065bc69e5a62c7d061807a204bade46746b9dcfb7cf8929ee16f6  ./audio/default/elish-sound-recover
 cb088126b82baa5bd8a0b50455670423ec66e2c7688f3bd20dbf14a84b3ef68d  ./audio/elish-mic-off
@@ -176,7 +176,7 @@ a4dc56af9fb04249263a0db8baef890a82a8e719f065c9ed5dc43e56d71b0d3f  ./fingerprint/
 77326de952e0755fd3c80d6f9546d7f55fbf071ab5070c0a0431435bea2f9979  ./fingerprint/system/systemd/user/fp-sudo-prompt-watch.service
 dc9a10647b7a5d0bde1da93fb78e53f1a33cade7377240dde97ce00e36f0dbc9  ./fingerprint/system/udev/60-goodix-qsee.rules
 96b85deb57abce521a0ecfaeb9ec100d8520e3b36e45e82701964f85c2b289f1  ./fingerprint/system/user-bin/fp-sudo-prompt-watch
-0a303b7d02565060dd30190d74a6443170bba5f1581ab30372f487a4e0bf2ae6  ./flash-led/README.md
+1648a7c47f89a025eaad5813082f1e3c1ee1a2c2cc7499683686f6a14f310d08  ./flash-led/README.md
 5fe106ea6169cbadc560b326986350a0c0c24c0ce09793fb08534e70f16b07ff  ./flash-led/elish-led-state-restore-flash-safe.sh
 0672171d0447fbfb6af7d99d32bae3b7888d40aec1fe081c1c1423dfbef74ce3  ./flash-led/install.sh
 dab06886f769862e510b384e549d73da1bfcf5717ded11b528953ce7aec5a002  ./flash-led/uninstall.sh

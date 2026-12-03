@@ -9,7 +9,10 @@
 
 - **版本**：2026.11.30
 - **适用设备**：Xiaomi Mi Pad 5 Pro（elish，CSOT 面板，WiFi 版）
-- **适用系统**：Armbian 26.8.14（Ubuntu 24.04 noble）+ kernel `6.18.44-current-sm8250`
+- **适用系统**：两代用户态都支持——**Armbian 26.8.14（Ubuntu 24.04 noble）** 与
+  **Debian 13 trixie + Cutefish**，内核均为 `6.18.44-current-sm8250`。
+  差异只在用户态工具版本（gpiod 1.6 的 `gpiomon -B` ↔ 2.x 的 `-b/-c`；PipeWire/ALSA UCM），
+  组件脚本已做适配（`ELISH_GPIOMON_LEGACY=1/0` 可强制 gpiomon 语法）。
 - **许可**：本包原创部分 **MIT**（见 `LICENSE`）；上游代码/补丁保留各自许可证（见文末）
 
 > **打包约定**：本包只含**代码、补丁、系统配置、脚本与文档**；**不含**固件、设备数据、日志、
@@ -78,12 +81,12 @@
 |---|---|
 | 设备 | Xiaomi Mi Pad 5 Pro（代号 **elish**，CSOT 面板，WiFi 版） |
 | SoC | Qualcomm Snapdragon 870（**SM8250**） |
-| 发行版 | **Armbian 26.8.14 noble**（Ubuntu 24.04 LTS 用户态），GNOME 46 |
+| 发行版 | **Armbian 26.8.14 noble**（Ubuntu 24.04 LTS 用户态，GNOME 46）或 **Debian 13 trixie + Cutefish**（当前基线）；两代组件脚本通用 |
 | 内核 | **`6.18.44-current-sm8250`**（Armbian sm8250 基线 + 本包补丁；BTF/ABI 三件套见 `kernel/README.md`） |
 | 启动 | Linux 启动槽由 `/boot/armbianEnv.txt` 的 `abl_boot_partition_label` 决定（本机 `boot_b`；脚本自动跟随，**不写死**）；只写该槽，**不碰 Android 槽** |
 | 面板 | CSOT（本包联合 DTB 为 `sm8250-xiaomi-elish-csot.dtb`；BOE 变体未实测） |
 | 内核源码（构建用） | 同版本 Armbian sm8250 源码树（如 `/var/tmp/kbuild-src`）；不随包附带 |
-| 依赖 | Ubuntu 24.04 包；一键安装器 `--deps` 自动安装 |
+| 依赖 | noble 或 trixie 包；一键安装器 `--deps` 自动安装（gpiod 1.6/2.x 差异由 `tablet-mode/` 脚本适配） |
 
 > 传感器数据/固件、指纹 TA、GNSS flash 镜像、相机校准 dump **不在包内**，需从自己的设备或
 > 官方发行包提取，见 [`docs/DEVICE-DATA-EXTRACTION.md`](docs/DEVICE-DATA-EXTRACTION.md)。

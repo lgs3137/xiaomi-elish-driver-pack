@@ -4,6 +4,11 @@
 本组件负责打开 codec 采集通路，并让采集走**独立的 FE MultiMedia2**，
 因此**录音和播放可以同时进行**，不需要手动开关。
 
+**两代系统都适用**（Armbian noble 与 Debian 13 trixie）：两者都用 ALSA 默认设备，
+`/etc/asound.conf` 的 `type asym`（playback `hw:0,0` / capture `hw:0,1`）在两代上都生效；
+PipeWire/ PulseAudio 兼容层最终也走 ALSA 默认设备。唯一差异是用户态包版本，
+组件不依赖特定版本的 PipeWire/UCM。
+
 ## 组成
 
 | 文件 | 作用 |
