@@ -1,0 +1,15 @@
+#!/bin/bash
+# elish-mic-off — 关闭内置麦克风采集通路（隐私/省电）
+#
+# 采集走独立 FE MultiMedia2，关闭它不影响播放（MultiMedia1），因此不需要动
+# elish-audio-mixer。要用时再 elish-mic-setup。
+set -u
+C=${CARD:-0}
+ID=$(amixer -c "$C" controls 2>/dev/null |
+    grep "name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3'" | head -1 |
+    sed 's/numid=\([0-9]*\).*/\1/')
+[ -n "$ID" ] && amixer -c "$C" cset numid="$ID" 0 >/dev/null 2>&1
+amixer -c "$C" sset "ADC1_MIXER" off >/dev/null 2>&1
+amixer -c "$C" sset "TX_AIF1_CAP Mixer DEC0" off >/dev/null 2>&1
+amixer -c "$C" sset "TX DEC0 MUX" MSM_DMIC >/dev/null 2>&1
+echo "mic path off (playback unaffected)"

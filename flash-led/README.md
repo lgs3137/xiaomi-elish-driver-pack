@@ -6,6 +6,17 @@
 **瞬间闪一下**。本组件修复该问题；**默认安装**（`install.sh` / `turnkey.sh` 自动执行），
 不修改任何 Armbian 包文件，BSP/apt 升级不会还原。
 
+**两代系统都适用**：
+
+- 老系统（Armbian noble）：`armbian-led-state.service` 原生存在，直接装。
+- 新系统（Debian 13 trixie / Cutefish）：Armbian 的 LED 状态服务由 BSP carry
+  （`bsp-carry.tar.gz`）带过来，只要 `armbian-led-state.service` 在，本组件就有效；
+  已在 trixie 实机验证（2026-12-03：重启后 `ExecStart` 指向 wrapper、`white:flash`
+  保持 `trigger=[none]` / `brightness=0`）。
+- 前提检查：`systemctl cat armbian-led-state.service` 存在；不存在时 `install.sh` 会跳过
+  drop-in 并给 WARN（非 Armbian 系没有这个开机闪灯路径，不需要本组件）。
+
+
 > 手电筒（把闪光灯当手电用）是**可选**的另一个组件：`torch/`（GNOME 46 控制中心开关 +
 > `torch` CLI，默认不装，`--with-torch` 安装）。见 [`../torch/README.md`](../torch/README.md)。
 

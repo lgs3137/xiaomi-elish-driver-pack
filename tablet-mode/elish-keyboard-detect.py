@@ -130,6 +130,31 @@ def find_chip():
     return None
 
 
+def gpiomon_argv(chip, line):
+    """gpiomon 参数：兼容 libgpiod v1.6 与 v2。
+
+    v1.6（Ubuntu noble / Debian bookworm）: gpiomon -B pull-up <chip> <line>
+    v2（Debian trixie+）                  : gpiomon -b pull-up -c <chip> <line>
+    用 `gpiomon --help` 里有没有 `--chip` 区分；也可用 ELISH_GPIOMON_LEGACY=1/0 强制。
+    """
+    legacy = os.environ.get("ELISH_GPIOMON_LEGACY", "")
+    if legacy in ("0", "1"):
+        v1 = legacy == "1"
+    else:
+        v1 = True
+        try:
+            p = subprocess.run(["gpiomon", "--help"], capture_output=True,
+                               text=True, timeout=5)
+            txt = (p.stdout or "") + (p.stderr or "")
+            if "--chip" in txt:
+                v1 = False
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if v1:
+        return ["gpiomon", "-B", "pull-up", chip, str(line)]
+    return ["gpiomon", "-b", "pull-up", "-c", chip, str(line)]
+
+
 def evdev_name(fd):
     try:
         raw = fcntl.ioctl(fd, (2 << 30) | (256 << 16) | (0x45 << 8) | 0x06, b"\0" * 256)
@@ -180,7 +205,7 @@ def main():
         return 1
 
     proc = subprocess.Popen(
-        ["stdbuf", "-oL", "-eL", "gpiomon", "-B", "pull-up", chip, str(LINE)],
+        ["stdbuf", "-oL", "-eL"] + gpiomon_argv(chip, LINE),
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     sel = selectors.DefaultSelector()
     sel.register(proc.stdout, selectors.EVENT_READ, ("gpio", None))

@@ -148,9 +148,15 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
   `gps-clk-default`、`gps-enable-active/suspend`）；
 - 相机：OV8856/PM8008/CAMSS 节点 + 后摄 OV13B10/CN3927V + Hi556（`ldoc2`/`cci0`/`csiphy0`/MCLK1/GPIO26，
   2026-11-20 合并）；
+- 麦克风：`/wcd938x`（`qcom,wcd9380-codec`）、rxmacro/txmacro、swr1/swr2 从机
+  （`wcd9380-rx@0,4` / `wcd9380-tx@0,3`）、`/sound/wcd-capture-dai-link`（`TX_CODEC_DMA_TX_3`）、
+  **`/sound/mm2-dai-link` + q6asm `dai@1`（MultiMedia2 独立采集 FE，采集 `hw:0,1` 与播放
+  `hw:0,0` 互不干扰）**，并去掉 `33c0000.pinctrl` 的 `clocks`；**无内核 C 补丁**，由
+  `kernel/dtb/wcd938x/wcd938x-build-dtb.py` 注入（2026-12-03 实机 `arecord` 非静音验证；
+  mixer 序列与开机服务见 `audio/`）；
 - USB-C：sink PDO 增加 PPS APDO（3.3–11V/5A，`0xc0dc2164`），保留 5V/3A 固定与 5–9V/3A 可变 PDO；
 - 已验证联合 DTB 随包：`kernel/dtb/sm8250-xiaomi-elish-csot.dtb`
-  （sha256 `6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`，2026-11-21 晚加 PPS）；
+  （sha256 `2ab88e26f2609feb04d42777a42f595e20cba1cb3f8175b7948233e1e442277a`，2026-12-03 加 WCD938x 采集 + MultiMedia2 FE）；
 - 不要用当前树 DTS 重建（会丢 17 节点/109 属性）；dtc 往返破坏的是 **L10C（regulators-1/ldo10）**，
   不是 L10A。详见 `kernel/dtb/README.md` 与 `NOTES.md`。
 
@@ -182,6 +188,7 @@ release 配置 #13 当日 4 次 s2idle 0 崩溃；`suspend_stats` success=4 fail
 | 内核集成 | `drivers/tee/Kconfig`/`Makefile` 集成点；`CONFIG_LOCALVERSION`/BTF 保持；`q6v5_pas auto_boot=true` 恢复 |
 | GNSS | `gnss/systemd/`、`/etc/default/gpsd`（`DEVICES=/dev/ttyGNSS0`）、`/etc/modules-load.d/airoha-gps.conf` |
 | 闪光灯 | `flash-led/`（wrapper + systemd drop-in；不改 Armbian 包文件） |
+| 麦克风（默认） | `audio/`（`elish-mic-{setup,off,record}` + 开机服务 + `asound.conf`；采集走独立 FE `MultiMedia2`，可与播放同时进行；mixer 序列来自 vendor `mixer_paths.xml`） |
 | 手电筒（可选） | `torch/`（GNOME 46 扩展 + CLI；走 logind） |
 | 相机 | `camera/system/`、udev（VCM/DMA heap）、v4l2loopback 配置、autostart、休眠恢复 |
 

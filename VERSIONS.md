@@ -1,7 +1,7 @@
 # 版本与校验值（合并包 BOM）
 
 > 本包不含编译产物/固件；下列 sha256/md5 用于安装后交叉核对。
-> **本版基线：2026-12-01**（内核构建 + 0009 睡眠修复 + 0010–0017 充电/快充 + 0020 泵 VBUS 门控 + `RT_GROUP_SCHED_DEFAULT_DISABLED=y`；A 口 QC 已回滚；联合 DTB 含 Hi556 与 PPS APDO；用户态默认组件 `pogo/` 等）。
+> **本版基线：2026-12-01**（内核构建 + 0009 睡眠修复 + 0010–0017 充电/快充 + 0020 泵 VBUS 门控 + `RT_GROUP_SCHED_DEFAULT_DISABLED=y`；A 口 QC 已回滚；联合 DTB 含 Hi556/WCD938x 与 PPS APDO；用户态默认组件 `pogo/`、`audio/`（内置麦克风，2026-12-03）等）。
 > 历史版本记录见 `docs/HISTORY.md`。
 
 ## 内核
@@ -30,7 +30,7 @@
 | boot hook 参考 | `kernel/boot/zz-update-abl-kernel`（系统 hook 副本）；统一用 `kernel/update-boot-image.sh` |
 | QCOM_MDT_LOADER Kconfig | `kernel/patches/0003-qcom-mdt-loader-user-selectable.patch` |
 | boot 镜像更新 | `kernel/update-boot-image.sh`（预检+备份+回读校验） |
-| 联合 DTB（随包） | `kernel/dtb/sm8250-xiaomi-elish-csot.dtb`，sha256 `6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`（模型级，无本机私有信息；含相机/OV8856/OV13B10/Hi556、GNSS QUP5 UART + bcm4775 + PMIC GPS clock、指纹节点、**PPS APDO 3.3–11V/5A**） |
+| 联合 DTB（随包） | `kernel/dtb/sm8250-xiaomi-elish-csot.dtb`，sha256 `2ab88e26f2609feb04d42777a42f595e20cba1cb3f8175b7948233e1e442277a`，140,514 B（模型级，无本机私有信息；含相机/OV8856/OV13B10/Hi556、GNSS QUP5 UART + bcm4775 + PMIC GPS clock、指纹节点、**WCD938x 采集节点 + MultiMedia2 独立采集 FE**、**PPS APDO 3.3–11V/5A**） |
 | 内核 Image / boot 镜像 | `/boot/vmlinuz-6.18.44-current-sm8250` sha256 `07fedab0c36f422210b781f0f8aeb5ef795ee75985e817bb9e4c4693876ea2f0`；`/boot/armbian-kernel-csot.img` sha256 `5e042b6927d470ca890f6a9df4c35f2a14b73746a6f05a52a6d4ff82c8278bd8` |
 | initramfs hook | `kernel/initramfs/hooks/xiaomi-elish-firmware`（修复版，跳过 slpi 符号链接/禁用文件） |
 | DTB 关键项 | `qcom,vmids=<3 15 5 6>`；`/fingerprint` `firmware-name="gfenu"`、`compatible="goodix,gf3626"` |
@@ -68,6 +68,20 @@
 | 行为 | 唤醒后 +3s（systemd-run 延迟）检测到键盘则脉冲 TLMM 141（低 150ms 再高），键盘重枚举 ~1–1.5s 后恢复；每次唤醒 Device 号递增 |
 | 验证 | `sudo ./pogo/verify.sh`；实机：手动睡/醒 + 3 轮 `systemctl suspend`+RTC 自动唤醒，hook 均按 +3s 触发、无死机 |
 | 回滚 | `sudo ./pogo/uninstall.sh`（`--purge` 连日志删除；建议重启一次） |
+
+## audio（默认组件，用户态 + DTB 节点）
+
+| 项 | 值 |
+|---|---|
+| 组件 | 内置麦克风采集（WCD938x DEC0/SMIC → SWR → 独立 FE `MultiMedia2`；无内核 C 补丁） |
+| DTB | 联合 DTB 内 `/wcd938x`、rxmacro/txmacro、swr1/swr2 从机、`wcd-capture-dai-link`、`mm2-dai-link`（q6asm `dai@1`）（由 `kernel/dtb/wcd938x/wcd938x-build-dtb.py` 注入） |
+| 文件 | `audio/`（elish-mic-{setup,off,record} + `asound.conf` + systemd 服务 + install/uninstall/verify + README） |
+| 安装 | 默认安装（turnkey 系统集成阶段；`--no-audio` 跳过）；单独：`sudo ./audio/install.sh` |
+| 安装路径 | `/usr/local/bin/elish-mic-{setup,off,record}`；`/usr/local/sbin/elish-sound-recover`；`/etc/systemd/system/elish-mic-path.service`、`elish-sound-recover.service`；`/etc/default/elish-sound-recover`；`/etc/asound.conf`（已有则备份为 `.bak-elish`） |
+| 稳定性 | `elish-sound-recover`：开机 30s 内无声卡先重触发 probe（macro+sound，不碰 soundwire），仍失败按配置自动重启（默认开，15 分钟内不重复；日志 `/var/log/elish-sound-recover.log`） |
+| 行为 | 开机应用 vendor `main-mic` mixer 序列到**独立 FE MultiMedia2**；默认采集 `hw:0,1`、播放 `hw:0,0`，可同时录音与播放 |
+| 验证 | `./audio/verify.sh`（同时播放+录音，RMS 非静音）；实机 2026-12-03：rms≈250–355、peak 3549，aplay 同时 rc=0 |
+| 回滚 | `sudo ./audio/uninstall.sh`（停服务、删命令、恢复 asound.conf） |
 
 ## torch（可选组件，默认不装）
 

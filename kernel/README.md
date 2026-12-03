@@ -7,7 +7,8 @@
   DTB 含 `/fingerprint` 节点（`firmware-name="gfenu"`）；
 - GNSS：DTB 含 QUP5 UART（`i2c@994000` → `qcom,geni-uart`）与 `/bcm4775` 电源节点；
   `airoha_gps.ko` 是**独立模块**（无内核源码补丁），按 `../gnss/kernel/README.md` 另行编译安装；
-- 相机：OV8856/OV13B10/CN3927V/Hi556 的驱动补丁与 DTS 节点（见 `../camera/README.md`）。
+- 相机：OV8856/OV13B10/CN3927V/Hi556 的驱动补丁与 DTS 节点（见 `../camera/README.md`）；
+- 麦克风：WCD938x 采集 DTS 节点（见 `dtb/wcd938x/`），无内核 C 补丁；mixer 序列与守护见 `../audio/`。
 
 > 基线：Linux **6.18.44** + Armbian sm8250 补丁（获取方式见 `ARMBIAN-BASELINE.md`）+ 指纹内核文件 +
 > 传感器/相机/充电补丁。目标内核版本必须仍是 `6.18.44-current-sm8250`（ABI/模块依赖）。
@@ -199,9 +200,13 @@ grep -E 'CONFIG_DEBUG_INFO_BTF=|CONFIG_MODULE_ALLOW_BTF_MISMATCH=' .config   # �
   `interrupts = <23 1>`、`reset-gpios = <&tlmm 125 GPIO_ACTIVE_LOW>`、`vdd-supply`（PM8150A L10A 3.008V）、
   pinctrl（IRQ gpio23）；
 - 相机：前摄 OV8856/PM8008、后摄 OV13B10/CN3927V、Hi556 景深节点（详见 `dtb/README.md`）。
+- 麦克风：WCD938x 采集链路（`/wcd938x`、rxmacro/txmacro、swr1/swr2 从机、
+  `wcd-capture-dai-link`、`mm2-dai-link` + q6asm `dai@1` 独立采集 FE，
+  另去掉 `33c0000.pinctrl` 的 clocks；详见 `dtb/wcd938x/README.md`），无内核 C 补丁；
+  mixer 序列与开机服务见 `../audio/`。
 
-**本包附带一份已验证的模型级联合 DTB（已合并 Hi556）**：`kernel/dtb/sm8250-xiaomi-elish-csot.dtb`
-（sha256 `0d639355650ad34ef3a03ed6af44f4fd2e1ec287aadd543a7c707238f8b544e8`，139,091 B）。只装 DTB（不重编内核）：
+**本包附带一份已验证的模型级联合 DTB（已合并 Hi556、WCD938x 采集与 MultiMedia2 FE）**：`kernel/dtb/sm8250-xiaomi-elish-csot.dtb`
+（sha256 `2ab88e26f2609feb04d42777a42f595e20cba1cb3f8175b7948233e1e442277a`，140,514 B）。只装 DTB（不重编内核）：
 
 ```bash
 sudo ./kernel/install-dtb.sh                # 更新 rootfs/boot 下的 DTB

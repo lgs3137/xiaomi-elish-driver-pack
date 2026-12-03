@@ -1,0 +1,68 @@
+#!/bin/bash
+# elish-sound-recover — 声卡启动时序兜底（开机 30s 内没有 card0 时尝试恢复）
+#
+# 背景：个别启动里 ADSP/APR 服务（service@4/7）晚到，va_macro 拿不到 q6afecc
+# 时钟 → deferred probe 卡住不再重试 → 整卡不出现（`--- no soundcards ---`）。
+# 本脚本先重新触发相关 platform device 的 probe（drivers_probe），仍失败则
+# 按策略自动重启（默认开启，带频率限制，避免重启风暴）。
+#
+# 配置：/etc/default/elish-sound-recover
+#   WAIT_SEC=30           开机等待声卡出现的秒数
+#   AUTO_REBOOT=1         兜底失败后是否自动重启（0=只记日志）
+#   MIN_INTERVAL_MIN=15   两次自动重启的最小间隔（分钟，持久化在 /var/lib）
+#
+# 日志：/var/log/elish-sound-recover.log
+# 用法：sudo /usr/local/sbin/elish-sound-recover   （手动跑一次也可）
+set -u
+CONF=/etc/default/elish-sound-recover
+WAIT_SEC=30
+AUTO_REBOOT=1
+MIN_INTERVAL_MIN=15
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+
+STATE_DIR=/var/lib/elish-sound-recover
+LOG=/var/log/elish-sound-recover.log
+log() { echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null || echo "$*"; }
+card_up() { [ -d /proc/asound/card0 ]; }
+
+card_up && exit 0
+
+i=0
+while [ "$i" -lt "$WAIT_SEC" ]; do
+    sleep 1
+    i=$((i + 1))
+    card_up && exit 0
+done
+log "no sound card after ${WAIT_SEC}s"
+
+kick() {
+    for n in "$@"; do
+        [ -e "/sys/bus/platform/devices/$n" ] || continue
+        timeout 5 sh -c "echo $n > /sys/bus/platform/drivers_probe" 2>/dev/null
+    done
+}
+
+for r in 1 2 3; do
+    log "probe kick round $r"
+    # 只踢 macro 与声卡本身：soundwire 在依赖未就绪时 probe 可能卡在总线上
+    kick 3370000.codec 3200000.rxmacro 3220000.txmacro sound
+    sleep 3
+    card_up && { log "recovered by probe kick (round $r)"; exit 0; }
+done
+log "probe kick failed"
+
+[ "$AUTO_REBOOT" = 1 ] || exit 1
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+now=$(date +%s)
+last=0
+[ -f "$STATE_DIR/last_reboot" ] && last=$(cat "$STATE_DIR/last_reboot" 2>/dev/null || echo 0)
+case "$last" in ''|*[!0-9]*) last=0 ;; esac
+if [ $((now - last)) -lt $((MIN_INTERVAL_MIN * 60)) ]; then
+    log "auto-reboot suppressed (last reboot $(( (now - last) / 60 )) min ago)"
+    exit 1
+fi
+echo "$now" >"$STATE_DIR/last_reboot" 2>/dev/null || true
+log "auto-reboot to recover missing sound card"
+systemctl reboot
+exit 0

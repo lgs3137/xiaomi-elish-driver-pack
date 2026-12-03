@@ -14,10 +14,14 @@
      `pinctrl-1/2`=`gps-enable-active`/`gps-enable-suspend`（TLMM GPIO158）；
 4. 相机：前摄 OV8856/PM8008/CAMSS 节点、后摄 OV13B10/CN3927V、Hi556 景深
    （ldoc2/CCI0/CSIPHY0/MCLK1/GPIO26）节点，详见 `../../camera/README.md` 与 `hi556/README.md`。
+5. 麦克风：WCD938x 采集链路（`/wcd938x`、`rxmacro`/`txmacro`、`swr1`/`swr2` 从机、
+   `wcd-capture-dai-link`）以及 **`mm2-dai-link` + q6asm `dai@1`（MultiMedia2 独立采集 FE）**，
+   详见 `wcd938x/README.md`；由 `wcd938x/wcd938x-build-dtb.py` 注入
+   （2026-12-03 实机 `arecord` 非静音验证，采集 `hw:0,1` 与播放 `hw:0,0` 可同时进行）。
 
 本目录的 DTB 已包含以上全部改动：`sm8250-xiaomi-elish-csot.dtb` 为**唯一联合 DTB**
-（模型级、无本机私有信息、含 Hi556），139,091 B，sha256
-`6d1cb494772f78ae72ed0fefe9f9068ec7609049524a7c7d62dc9c982f055afe`。
+（模型级、无本机私有信息、含 Hi556、WCD938x 采集与 MultiMedia2 FE），140,514 B，sha256
+`2ab88e26f2609feb04d42777a42f595e20cba1cb3f8175b7948233e1e442277a`。
 
 ## 传感器真正依赖的是 fastrpc reserved-memory
 
@@ -92,12 +96,31 @@ per-device coherent DMA pool；`qcom_tzmem` 的 TA（gfenu，约 9 MiB）从这�
 - 应用前先 dry-run；`--write-boot` 才会写 boot（自动备份 + 重建 Linux 启动槽 + 回读校验）；
 - 详见 `hi556/README.md`。
 
+## WCD938x 内置麦克风采集（2026-12-03 实测非静音）
+
+本目录 `wcd938x/` 是采集节点的注入脚本；节点已经合并进包内**单一联合 DTB**：
+
+- `/wcd938x`（`qcom,wcd9380-codec`，复位 GPIO32、S4A 供电、BOB mic-bias、micbias 1.8V）；
+- `rxmacro@3200000` / `txmacro@3220000` / `soundwire@3210000` / `soundwire@3230000` 置 okay，
+  并挂 `wcd9380-rx@0,4` / `wcd9380-tx@0,3`（`sdw20217010d00`）；
+- `/sound` 增加 `qcom,audio-routing` 与 `wcd-capture-dai-link`（`TX_CODEC_DMA_TX_3`）；
+- **`/sound/mm2-dai-link` + q6asm `dai@1`**：采集走独立 FE MultiMedia2（`hw:0,1`），
+  播放留在 MultiMedia1（`hw:0,0`），两者可同时进行（不加的话采集会占住播放 FE，播放 EIO）；
+- 去掉 `33c0000.pinctrl` 的 `clocks`（否则部分启动里永久 defer，声卡整体消失）。
+
+改法：`python3 wcd938x/wcd938x-build-dtb.py <in.dtb> <out.dtb>`，幂等；校验：
+`python3 wcd938x/wcd938x-build-dtb.py --check <dtb>`。mixer 序列与开机服务见 `../../audio/`。
+详见 `wcd938x/README.md`。
+
 ## 校验
 
 ```bash
 ./verify-combined-dtb.sh /usr/lib/linux-image-$(uname -r)/qcom/sm8250-xiaomi-elish-csot.dtb
 # 期望：vmids=3 f 5 6；/fingerprint compatible=goodix,gf3626、firmware-name=gfenu；
 #       QUP5 UART compatible=qcom,geni-uart / status=okay；/bcm4775 有 gps-ldo 与 pinctrl；
-#       L10A/L10C 电压仍是 4 字节原值
+#       L10A/L10C 电压仍是 4 字节原值；
+#       /wcd938x compatible=qcom,wcd9380-codec、swr2 有 wcd9380-tx@0,3、
+#       /sound/mm2-dai-link cpu=<0x105 1>、q6asm dai@1 reg=1、
+#       33c0000.pinctrl 无 clocks、/sound 顺序 mm1 mm2 speaker ...
 # Hi556（该校验器不断言相机节点）：fdtget -t s <dtb> /soc@0/cci@ac4f000/i2c-bus@1/camera@20 compatible
 ```

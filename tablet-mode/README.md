@@ -95,3 +95,9 @@ sudo ./tablet-mode/uninstall.sh
 - 依赖：`gcc`（编译 helper）、GNOME Shell 46（扩展声明 `shell-version: ["46"]`）、
   相机组件里的 `elish-camera-ctl`（扩展用它写配置；helper 不依赖它）。
 - 升级 GNOME Shell 大版本后需更新 `metadata.json` 的 `shell-version` 并重装。
+- `elish-keyboard-detect` 的 `gpiomon` 参数会**按 libgpiod 版本自动选择**：
+  - v1.6（Ubuntu 24.04 noble / Debian bookworm）：`gpiomon -B pull-up <chip> <line>`
+  - v2（Debian trixie+，gpiod ≥ 2.x）：`gpiomon -b pull-up -c <chip> <line>`
+  用 `gpiomon --help` 是否含 `--chip` 判定；可用 `ELISH_GPIOMON_LEGACY=1`（强制 v1）
+  或 `=0`（强制 v2）覆盖。两代语法不兼容（v1 无 `-c`，v2 无 `-B`），混用会直接报
+  `invalid option`，键盘检测就完全不工作。

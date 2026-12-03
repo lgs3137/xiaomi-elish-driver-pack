@@ -1,0 +1,7 @@
+# elish 声卡启动兜底配置（/etc/default/elish-sound-recover）
+# 开机 WAIT_SEC 秒内没有 /proc/asound/card0 时，先重新触发 probe；仍失败则自动重启。
+# 个别启动 ADSP/APR 服务晚到会让 deferred probe 卡住、声卡不出现；重启可恢复。
+WAIT_SEC=30
+AUTO_REBOOT=1
+# 两次自动重启的最小间隔（分钟）；防止坏镜像导致重启风暴
+MIN_INTERVAL_MIN=15
