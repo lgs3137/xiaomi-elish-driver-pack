@@ -1,7 +1,7 @@
-eefdff9f216a0f03a690ace7fa6797688f25f1b4178303db0835d8cdb9b2d9ed  ./.gitignore
+9d4a164fb8013267514d0e9738d46c72e9a6018aed982301eebe7ef3b8befc3b  ./.gitignore
 bb08c968d90088920a7a4455904609505ffc994596ceba517f5bc9cff0468e0e  ./INSTALL.md
 2ea9952d8d246161b44ec1251ccf1d2008c6ca4d3f67f2763573eb0e842c84ce  ./LICENSE
-634ad5fe1f753a479dd937af9d977c3fc4b679266027fc76e20c247f8154c1d0  ./MANIFEST.md
+df332a3de65e10253e98710a496d453463a35b0753e58e86f825291b02f1249a  ./MANIFEST.md
 eb3e1e9bbdd20f9301cf2a499d30c37f5c6b9030f8a31cf7ae221446cc276fb8  ./NOTES.md
 c114efc7adeca499d6a98c59878c713f12da7e5f0003ceb34d12da2c75409c95  ./PATCHES.md
 7679450df3ee4d9c2ca0639304c98e19c534f2f343eb37629ea3e1c5e4dfcc6a  ./QUICKSTART.md
@@ -345,7 +345,6 @@ d8cd8f1c9c2ed5b43f7572c7c8e95e63b3dc22cd8ccb8b07e955a634fc903930  ./sensors/user
 203bf4aec0099bd6c91756091b95e557f85ea9d3ec42cd7854202e9418e3c0f6  ./sensors/userspace/iio-sensor-proxy/patches/0001-iio-sensor-proxy-hotplug-stayalive.patch
 997be921f94531684b8d19ba0bc7f11ab1ef9fb3c7450e392fb1709aadba2627  ./sensors/userspace/libssc/README.md
 6f58790fb5e54bd9549db9aa04d6409cef6cd86e94021a56090d5e2c5ac8e923  ./tablet-mode/README.md
-f98dd5619a010e1e2d5850cb8044db51a0c35f0afe5f846afaa91b9b19a0e244  ./tablet-mode/build/elish-tablet-mode-switch
 f2392b91f66083c13ec1dd66430390f340ca97e27a5096e947362dbe8995c8dd  ./tablet-mode/elish-keyboard-detect.conf
 62fda3111ad15b2147a1832f3843a90d76acf4851101e4eda8da3e222b087f9a  ./tablet-mode/elish-keyboard-detect.py
 d9478f1dc8295ce7018ccaf3ebd233587b89a6d0ef93ed1c584bfb01cb323766  ./tablet-mode/install.sh

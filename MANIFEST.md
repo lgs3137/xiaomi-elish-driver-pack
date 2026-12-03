@@ -222,5 +222,5 @@ helper 源码复用 `camera/elish-camera/tools/tablet_mode_switch.c`（uinput �
 
 ## 统计
 
-**378 个文件；源文件合计约 2.63 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
-唯一二进制是已合并 Hi556、WCD938x 采集与 MultiMedia2 FE 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（378 条，`sha256sum -c` 通过）。
+**377 个文件；源文件合计约 2.63 MB**（不含 `SHA256SUMS`）。**无 ELF/固件/日志/TA/指纹模板/单机校准 dump**；
+唯一二进制是已合并 Hi556、WCD938x 采集与 MultiMedia2 FE 的模型级联合 DTB；`SHA256SUMS` 已按最终树生成（377 条，`sha256sum -c` 通过）。
