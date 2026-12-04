@@ -4,6 +4,22 @@
 > 当前状态以 [`HARDWARE-STATUS.md`](HARDWARE-STATUS.md) 为准，未完成项见 [`TODO.md`](TODO.md)；
 > 安装/校验/协议细节见各子包文档。文中日期为事件发生时间。
 
+## 2026-12-03 — 内置麦克风真正打通（ADC1/AMIC1 + SWRSwitch + swr2 端口参数）
+
+- **现象**：`arecord` 能开流，但第 1 秒起全是精确的 0（只有固定起始瞬态）；
+  DAPM 全 On、MIC BIAS 上电、DPN 也「使能」，看起来一切正常。
+- **根因 1**：`ADCn SWRSwitch` 没打开。它是 codec 注册 SWR TX 端口的唯一入口，
+  不打开时 `active_ports=0`、codec 的 `DPn_ChannelEn=0`，ADSP 收到全 0。
+- **根因 2**：swr2 的 `qcom,ports-*` 被「左移一位」（删掉首位 `0xff`）且
+  `qcom,tx-port-mapping` 从 `<2 3 4 5>` 改成 `<1 2 3 4>`，codec 端口 1 的
+  `offset1` 从 0 变成 1 → 仍然全 0。改回 mainline 原值后立即有数据。
+- **纠错**：内置麦在 **ADC1/AMIC1**（`TX SMIC MUX0=ADC0`），不在 ADC2/INP3；
+  vendor 的 `front-mic` 路径在这台机器上是空的（rms≈12，说话也不变）。
+- **修复**：DTB 构建脚本显式写死 swr2 四组端口参数 + `<2 3 4 5>` 并在 `--check` 断言；
+  `audio/elish-mic-setup` 增加 `ADC1 SWRSwitch=1`；文档同步。
+- **验证**：冷启动后 `arecord -D default` / `pw-record` 连续非零（rms 30–370，
+  说话/敲击 1000+、peak 打满），PipeWire 出现 `内置音频 (MultiMedia2 (*))`；播放不受影响。
+
 ## 2026-12-01 — A 口 QC 回滚（0018~0024）
 
 - **结论**：A 口 QC 在 mainline 充电驱动上无法稳定工作。PMIC 复位后 SMB5 的 HVDCP 握手再也无法完成：

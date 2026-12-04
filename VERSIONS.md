@@ -79,7 +79,7 @@
 | 安装 | 默认安装（turnkey 系统集成阶段；`--no-audio` 跳过）；单独：`sudo ./audio/install.sh` |
 | 安装路径 | `/usr/local/bin/elish-mic-{setup,off,record}`；`/usr/local/sbin/elish-sound-recover`；`/etc/systemd/system/elish-mic-path.service`、`elish-sound-recover.service`；`/etc/default/elish-sound-recover`；`/etc/asound.conf`（已有则备份为 `.bak-elish`） |
 | 稳定性 | `elish-sound-recover`：开机 30s 内无声卡先重触发 probe（macro+sound，不碰 soundwire），仍失败按配置自动重启（默认开，15 分钟内不重复；日志 `/var/log/elish-sound-recover.log`） |
-| 行为 | 开机应用 vendor `main-mic` mixer 序列到**独立 FE MultiMedia2**；默认采集 `hw:0,1`、播放 `hw:0,0`，可同时录音与播放 |
+| 行为 | 开机应用 **ADC1/AMIC1** 采集序列（含 `ADC1 SWRSwitch` 注册 codec 的 SWR TX 端口）到**独立 FE MultiMedia2**；默认采集 `hw:0,1`、播放 `hw:0,0`，可同时录音与播放 |
 | 验证 | `./audio/verify.sh`（同时播放+录音，RMS 非静音）；实机 2026-12-03：rms≈250–355、peak 3549，aplay 同时 rc=0 |
 | 回滚 | `sudo ./audio/uninstall.sh`（停服务、删命令、恢复 asound.conf） |
 

@@ -279,9 +279,10 @@ sudo ./pogo/uninstall.sh        # 卸载（--purge 连日志一起删）
 
 elish 的麦克风接在 WCD938x 上，DTB 需含采集节点（`kernel/dtb/wcd938x/`，联合 DTB 已含），
 采集走**独立 FE MultiMedia2**（`hw:0,1`），播放仍在 `hw:0,0`，两者可同时进行。
-本组件开机自动打开采集通路（vendor `mixer_paths.xml` 的 `main-mic` 序列：
+本组件开机自动打开采集通路（内置麦在 ADC1/AMIC1：
 `TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、
-`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3`），
+`ADC1_MIXER` 关→开（0.3s 间隔）、**`ADC1 SWRSwitch=1`（注册 SWR TX 端口）**、
+`MultiMedia2 Mixer TX_CODEC_DMA_TX_3`），
 并写 `/etc/asound.conf` 把默认采集指向 `hw:0,1`。
 
 ```bash

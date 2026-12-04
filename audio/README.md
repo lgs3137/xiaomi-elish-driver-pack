@@ -13,7 +13,7 @@ PipeWire/ PulseAudio 兼容层最终也走 ALSA 默认设备。唯一差异是�
 
 | 文件 | 作用 |
 |---|---|
-| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3=1` |
+| `elish-mic-setup` | 打开采集通路：`TX DEC0 MUX=SWR_MIC`、`TX SMIC MUX0=ADC0`、`TX_AIF1_CAP Mixer DEC0=1`、`ADC1_MIXER` 关→开（0.3s 间隔）、**`ADC1 SWRSwitch=1`（注册 SWR TX 端口）**、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3=1` |
 | `elish-mic-off` | 关闭采集通路（隐私/省电；**不影响播放**） |
 | `elish-mic-record` | 录音包装器（用默认设备；通常不需要，直接 `arecord` 即可） |
 | `systemd/elish-mic-path.service` | 开机应用一次 `elish-mic-setup`（声卡晚到时自动等待） |
@@ -41,22 +41,29 @@ sudo ./audio/uninstall.sh             # 卸载（不动 DTB/内核）
 开机后采集通路已由 `elish-mic-path.service` 打开，录音应用直接可用
 （PipeWire/ALSA 默认设备即可；也单独暴露 `hw:0,1`）。
 
-## mixer 序列（来自 Android vendor `main-mic`）
+## mixer 序列（ADC1/AMIC1，2026-12-03 实机验证）
 
 ```bash
 amixer -c 0 sset "TX DEC0 MUX" SWR_MIC
 amixer -c 0 sset "TX SMIC MUX0" ADC0
 amixer -c 0 sset "TX_AIF1_CAP Mixer DEC0" on
 amixer -c 0 sset "ADC1_MIXER" off; sleep 0.3
-amixer -c 0 sset "ADC1" 20
+amixer -c 0 sset "ADC1 Volume" 20
 amixer -c 0 sset "ADC1_MIXER" on;  sleep 0.3
+amixer -c 0 cset numid=<ADC1 SWRSwitch> 1                    # 必须：注册 SWR TX 端口
 amixer -c 0 cset numid=<MultiMedia2 Mixer TX_CODEC_DMA_TX_3> 1
 ```
 
 要点（实机验证）：
 
+- **必须打开 `ADC1 SWRSwitch`**：它是 codec 注册 SWR TX 端口的唯一入口。
+  不打开时 `wcd938x_sdw_hw_params` 里 `active_ports=0`、codec 的 `DPn_ChannelEn=0`，
+  录音全是精确的 0（只有起始瞬态），DAPM/MIC BIAS 看起来都正常也救不回来。
+- 内置麦在 **ADC1/AMIC1**（`TX SMIC MUX0=ADC0`），不在 ADC2/INP3：
+  ADC2 那一路全程 rms≈12，对着平板说话也不变（vendor 的 `front-mic` 不适用这台机器）。
 - `ADC1_MIXER` 关→开之间必须留 ~0.3s，否则 codec ADC 不上电、录到全 0；
-- 必须走 DEC0/SMIC 这条路径（只开 ADC 的 SWR 端口不够）；
+- swr2 的 `qcom,ports-*` 首位 `0xff` 与 `qcom,tx-port-mapping=<2 3 4 5>` 不能改
+  （见 `kernel/dtb/wcd938x/README.md`），改了 offset1 会从 0 变 1，同样录到全 0；
 - **不要**用 `hw:0,0` / MultiMedia1 采集：那会占住播放 FE（播放 EIO）；
   `/etc/asound.conf` 已把默认采集指向 `hw:0,1`。
 
@@ -88,5 +95,8 @@ sudo /usr/local/sbin/elish-sound-recover     # 手动跑一次
 - `--- no soundcards ---`：个别启动里 `va_macro` 因 `q6afecc` 时钟未就绪而 defer，
   重启一次即可。
 - 声卡没有 `MultiMedia2 Mixer` 控件：DTB 缺 `mm2-dai-link` / q6asm `dai@1`，或没重启。
-- 录音全 0：确认走的是 `elish-mic-setup`（带 0.3s 间隔的版本），`ADC1 Volume` 不为 0。
-- 播放没声：确认没在用 `hw:0,0` 采集（用默认设备即可）。
+- 录音全 0：
+  1) `sudo amixer -c 0 sget "ADC1 SWRSwitch"` 必须是 `on`（这是注册 SWR TX 端口的开关；非 root 读不了）；
+  2) `elish-mic-setup` 必须是带 `ADC1 SWRSwitch` 与 0.3s 间隔的版本；
+  3) DTB 的 swr2 `ports-*` / `tx-port-mapping=<2 3 4 5>` 没被改（`python3 kernel/dtb/wcd938x/wcd938x-build-dtb.py --check <dtb>`）。
+- 播放没声：确认没在用 `hw:0,0` 采集（用默认设备即可）；必要时 `/usr/local/sbin/elish-audio-mixer`。

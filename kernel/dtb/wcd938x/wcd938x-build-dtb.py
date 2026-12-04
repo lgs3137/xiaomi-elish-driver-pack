@@ -294,13 +294,27 @@ def build(src_bytes, verbose=True):
             n.set("phandle", u32(ph))
         n.set("compatible", strval("sdw20217010d00"))
         n.set("reg", u32(*reg))
-        n.set(prop, u32(*mapping))
+        if mapping is not None:
+            n.set(prop, u32(*mapping))
+        else:
+            n.drop(prop)   # 与 vendor 一致：不写静态 SWR 端口映射
         return n, ph
 
     _, wcd_rx_ph = ensure_slave(swr1, "wcd9380-rx@0,4", (0, 4),
                                 "qcom,rx-port-mapping", (1, 2, 3, 4, 5), "rx")
+    # codec 端口 1..4 -> 主控端口 2..5。不要改成 <1 2 3 4>：
+    # swr2 的端口参数数组首位 0xff 是给未使用的主控端口 1 留的占位，
+    # 用 <1 2 3 4> 会让 codec 端口 1 落到主控端口 1（offset1=1），录到的全是 0。
+    # 实测 2026-12-03 21:45：<2 3 4 5> + 下面四组 ports-* 原值才有数据。
     _, wcd_tx_ph = ensure_slave(swr2, "wcd9380-tx@0,3", (0, 3),
                                 "qcom,tx-port-mapping", (2, 3, 4, 5), "tx")
+
+    # 显式写死 swr2 的端口参数（与 mainline sm8250.dtsi 一致），
+    # 防止基础 DTB 被手工 fdtput 改坏（删首位 0xff / 左移一位）后又打进镜像。
+    swr2.set("qcom,ports-sinterval-low", bytes((0xFF, 0x01, 0x01, 0x03, 0x03)))
+    swr2.set("qcom,ports-offset1", bytes((0xFF, 0x01, 0x00, 0x02, 0x00)))
+    swr2.set("qcom,ports-offset2", bytes((0xFF, 0x00, 0x00, 0x00, 0x00)))
+    swr2.set("qcom,ports-lane-control", bytes((0xFF, 0x00, 0x01, 0x00, 0x01)))
 
     # -- 节点属性 --
     for n in (rxmacro, txmacro, swr1, swr2):
@@ -320,12 +334,28 @@ def build(src_bytes, verbose=True):
     wcd.set("qcom,rx-device", u32(wcd_rx_ph))
     wcd.set("qcom,tx-device", u32(wcd_tx_ph))
     wcd.set("#sound-dai-cells", u32(1))
+    # 与 sm8250-mtp.dts 参考一致：缺这些 MBHC 阈值时 codec probe 只告警，行为不完整
+    wcd.set("qcom,mbhc-buttons-vthreshold-microvolt",
+            u32(75000, 150000, 237000, 500000, 500000, 500000, 500000, 500000))
+    wcd.set("qcom,mbhc-headset-vthreshold-microvolt", u32(1700000))
+    wcd.set("qcom,mbhc-headphone-vthreshold-microvolt", u32(50000))
     wcd.set("pinctrl-names", strval("default"))
     wcd.set("pinctrl-0", u32(pin_ph))
 
     # -- 声卡：routing + capture link --
+    # 采集路由：codec ADCn_OUTPUT -> tx-macro "TX SWR_ADCn"，
+    # 再由 TX SMIC MUXn(ADCn) -> TX DECn MUX -> TX_AIFn_CAP Mixer 进 ADSP。
+    # 2026-12-03 实测：内置麦在 ADC1/AMIC1（SMIC MUX0=ADC0），ADC2/INP3 是空的，
+    # 四路都接上只是让 DAPM 能给对应 ADC 上电，实际用哪路由 mixer 选。
     routing = ["AMIC1", "MIC BIAS1", "AMIC2", "MIC BIAS2", "AMIC3", "MIC BIAS3",
-               "WCD AIF1 Capture", "ADC1_OUTPUT"]
+               # codec 侧：让 DAPM 真正给 ADC1/ADC2 上电（必须接到流 widget）
+               "WCD AIF1 Capture", "ADC1_OUTPUT",
+               "WCD AIF1 Capture", "ADC2_OUTPUT",
+               # tx-macro 侧：SWR 接收通道 <- codec ADC 输出
+               "TX SWR_ADC0", "ADC1_OUTPUT",
+               "TX SWR_ADC1", "ADC2_OUTPUT",
+               "TX SWR_ADC2", "ADC3_OUTPUT",
+               "TX SWR_ADC3", "ADC4_OUTPUT"]
     sound.set("qcom,audio-routing", b"".join(strval(s) for s in routing))
 
     link = sound.child("wcd-capture-dai-link")
@@ -395,6 +425,19 @@ def check(data):
     swr2 = nodes.get("/soc@0/soundwire@3230000")
     ok(swr1 is not None and swr1.child("wcd9380-rx@0,4") is not None, "swr1 缺 wcd9380-rx")
     ok(swr2 is not None and swr2.child("wcd9380-tx@0,3") is not None, "swr2 缺 wcd9380-tx")
+    if swr2 is not None:
+        tx = swr2.child("wcd9380-tx@0,3")
+        mp = tx.get("qcom,tx-port-mapping") if tx else None
+        ok(mp is not None and struct.unpack(">%dI" % (len(mp) // 4), mp) == (2, 3, 4, 5),
+           "swr2 tx-port-mapping 必须是 <2 3 4 5>（现在是 %s）" %
+           ("<" + " ".join(str(x) for x in struct.unpack(">%dI" % (len(mp) // 4), mp)) + ">"
+            if mp else "缺失"))
+        ok(swr2.get("qcom,ports-sinterval-low") == bytes((0xFF, 0x01, 0x01, 0x03, 0x03)),
+           "swr2 ports-sinterval-low 被改坏（应为 ff 01 01 03 03）")
+        ok(swr2.get("qcom,ports-offset1") == bytes((0xFF, 0x01, 0x00, 0x02, 0x00)),
+           "swr2 ports-offset1 被改坏（应为 ff 01 00 02 00）")
+        ok(swr2.get("qcom,ports-lane-control") == bytes((0xFF, 0x00, 0x01, 0x00, 0x01)),
+           "swr2 ports-lane-control 被改坏（应为 ff 00 01 00 01）")
     lp = nodes.get("/soc@0/pinctrl@33c0000")
     ok(lp is not None and lp.get("clocks") is None, "33c0000.pinctrl 仍带 clocks")
     tlmm = nodes.get("/soc@0/pinctrl@f100000")
